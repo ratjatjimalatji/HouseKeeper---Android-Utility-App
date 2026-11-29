@@ -1,6 +1,6 @@
 # HouseKeeper: Project memory
 
-Decisions, conventions and quirks that aren't obvious from the code. **Read this and [`progress.md`](progress.md) before starting any new feature.** When a decision changes, update this file in the same PR and add a line to the decision log.
+Decisions, conventions and quirks that aren't obvious from the code. **Read this and [`progress.md`](progress.md) before starting any work.** Keep it current: every PR that adds or changes a decision, convention or fact updates this file and adds a line to the decision log. See `CLAUDE.md` for the full working agreement.
 
 ## Where things live
 
@@ -69,3 +69,4 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
 | 2026-11-26 | Merged `docs/issue-7-readme-showcase-screenshots` into `develop` (PR #10) as the baseline before the redesign. |
+| 2026-11-29 | `design/prototype.html` (+ design system) is the source of truth for UI and behaviour. The spec guides scope and rules. `/advisor` is consulted for architecture, prototype/spec conflicts and high-risk steps. `/gitflow` is used for every change. |

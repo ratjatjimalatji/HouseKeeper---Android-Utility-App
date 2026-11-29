@@ -173,4 +173,5 @@ Each screen above is only done when these states are built too.
 
 | Date | Change | PR |
 | --- | --- | --- |
-| 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | this PR |
+| 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
+| 2026-11-29 | `CLAUDE.md` now requires updating this file in every PR and sets the prototype as the source of truth. | #11 |
