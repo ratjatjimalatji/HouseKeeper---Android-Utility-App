@@ -1,5 +1,6 @@
 package de.yanneckreiss.mlkittutorial.ui.no_permission
 
+import de.yanneckreiss.mlkittutorial.ui.components.HkButton
 import android.os.Build.VERSION.SDK_INT
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,10 +77,11 @@ fun NoPermissionContent(
 //                imageLoader = imageLoader,
 //                modifier = Modifier.size(200.dp)
 //            )
-            Button(onClick = onRequestPermission) {
-                Icon(imageVector = Icons.Default.Camera, contentDescription = "Camera")
-                Text(text = "Grant permission")
-            }
+            HkButton(
+                text = "Grant camera permission",
+                onClick = onRequestPermission,
+                leadingIcon = Icons.Default.Camera
+            )
         }
     }
 }

@@ -1,5 +1,7 @@
 package de.yanneckreiss.mlkittutorial.view
 
+import de.yanneckreiss.mlkittutorial.ui.components.HkButton
+import de.yanneckreiss.mlkittutorial.ui.components.HkButtonSize
 import android.annotation.SuppressLint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -116,7 +118,8 @@ fun EnterToDoDetails(
             )
 
             // Action Button
-            Button(
+            HkButton(
+                text = buttonText,
                 onClick = {
                     if (isTaskBeingEdited && entryToEdit != null) {
                         val updatedEntry = entryToEdit.copy(
@@ -130,14 +133,9 @@ fun EnterToDoDetails(
                     dismissBottomSheet()
                 },
                 enabled = isButtonEnabled,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.Blue,
-                    disabledContainerColor = Color.LightGray
-                ),
+                size = HkButtonSize.Large,
                 modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(buttonText)
-            }
+            )
         }
     }
 }

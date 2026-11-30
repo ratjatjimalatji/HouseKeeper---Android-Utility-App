@@ -1,5 +1,8 @@
 package de.yanneckreiss.mlkittutorial.settings.ui
 
+import de.yanneckreiss.mlkittutorial.ui.components.HkButtonSize
+import de.yanneckreiss.mlkittutorial.ui.components.HkButtonVariant
+import de.yanneckreiss.mlkittutorial.ui.components.HkButton
 import android.annotation.SuppressLint
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -375,15 +378,13 @@ private fun OcrModelItemCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        Button(
+                        HkButton(
+                            text = "Download",
                             onClick = onDownload,
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                        ) {
-                            Icon(imageVector = Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Download", fontWeight = FontWeight.Bold)
-                        }
+                            variant = HkButtonVariant.Tonal,
+                            size = HkButtonSize.Small,
+                            leadingIcon = Icons.Default.Download
+                        )
                     }
 
                     is ModelDownloadStatus.Error -> {

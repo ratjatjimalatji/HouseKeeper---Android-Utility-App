@@ -125,7 +125,8 @@ fun AddUtilityReadingDialog(
             }
         },
         confirmButton = {
-            Button(
+            HkButton(
+                text = "Record entry",
                 onClick = {
                     val reading = readingText.toDoubleOrNull() ?: 0.0
                     val temp = ambientTempText.toDoubleOrNull() ?: 22.0
@@ -133,9 +134,7 @@ fun AddUtilityReadingDialog(
                     onConfirm(selectedType, reading, descriptionText, temp, score)
                 },
                 enabled = isValid
-            ) {
-                Text("Record Entry")
-            }
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
