@@ -59,6 +59,11 @@ The design pages open straight from disk in a browser. There is no build step.
   - In `HkChangeBadge`, usage going **up is Danger** by default. Keep the label short ("vs Oct"); badges are one line with an ellipsis, so put details in a caption.
   - `HkTag` is the uppercase mono label (roles; OWNER = Accent; Finished; Sponsored).
   - `HkAvatar(name)` shows initials with a stable tone from `avatarToneFor(id)`, never other members' photos.
+- **Cards and rows:**
+  - Use `HkCard` (white, 1 dp border, never a shadow; `onClick` makes it pressable). Use `contentPadding = PaddingValues(0.dp)` with `HkListRow`s, setting `showDivider` on all but the last row.
+  - Show values with `HkListValue` (mono), icons with `HkIconBadge(icon, tone)` and navigation with `HkChevron()`.
+  - Utilities map through `UtilityType.icon()`, `.iconTone()` and `.shortName()`; PROPANE shows as "Gas" with `PropaneTank`.
+- **`HkUtilityTile` is the one tile for Home and Reports.** Without `selected` it's a button (Home, "last logged"). With `selected = true/false` it's a Tab-role picker (Reports, `supportingIsValue = true` for the mono month-end value).
 - `HkTokensTest` checks exact values, WCAG contrast (4.5:1 text, 3:1 utility graphics) and the Material mapping. Keep it passing when changing tokens.
 
 ## Gas cylinder model (keep in sync with `gas/model/GasCylinder.kt`)
@@ -99,6 +104,7 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
 | 2026-11-26 | Merged `docs/issue-7-readme-showcase-screenshots` into `develop` (PR #10) as the baseline before the redesign. |
+| 2026-11-30 | Cards built. Home keeps its list-style cards (now `HkCard`) until the tile-based Home (1.1). Reports tiles wait for per-utility month-end values (4.1). |
 | 2026-11-30 | Badges built. Water and gas avatar initials failed AA (4.21, 4.08), so new ink tokens were added to the design first. A stable trend now shows a neutral badge instead of green. Long change labels are split into badge + caption. |
 | 2026-11-30 | Selection controls built. The Reports "NOW" month tag (not in the prototype) is kept as a small outlined mono label inside the chip. |
 | 2026-11-30 | `HkTextField`/`HkReadingField` built. Warning borders use electricity amber, but warning text uses the darker `warning` token, because `elec` is only 3.99:1 on white. |
