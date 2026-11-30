@@ -1,5 +1,9 @@
 package de.yanneckreiss.mlkittutorial.reports.ui.components
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.border
+import de.yanneckreiss.mlkittutorial.ui.theme.HkTheme
+import de.yanneckreiss.mlkittutorial.ui.components.HkChip
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -64,42 +68,24 @@ fun MonthSelectorRow(
             ) {
                 items(availableMonths) { month ->
                     val isSelected = month.monthKey == selectedMonth.monthKey
-                    Surface(
+                    HkChip(
+                        text = month.displayName,
+                        selected = isSelected,
                         onClick = { onSelectMonth(month) },
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = BorderStroke(
-                            width = if (isSelected) 1.8.dp else 1.dp,
-                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = month.displayName,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                            )
-                            if (month.isCurrentMonth) {
-                                Surface(
-                                    shape = RoundedCornerShape(4.dp),
-                                    color = MaterialTheme.colorScheme.primary
-                                ) {
-                                    Text(
-                                        text = "NOW",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
-                                    )
-                                }
+                        trailing = if (month.isCurrentMonth) {
+                            {
+                                Text(
+                                    text = "NOW",
+                                    style = HkTheme.type.label.copy(fontSize = 9.5.sp, lineHeight = 12.sp),
+                                    color = HkTheme.colors.primaryText,
+                                    modifier = Modifier
+                                        .padding(start = 2.dp)
+                                        .border(1.dp, HkTheme.colors.primary, RoundedCornerShape(4.dp))
+                                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                                )
                             }
-                        }
-                    }
+                        } else null
+                    )
                 }
             }
         }

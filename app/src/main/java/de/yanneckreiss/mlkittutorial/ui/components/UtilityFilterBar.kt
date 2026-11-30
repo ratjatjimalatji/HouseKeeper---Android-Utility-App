@@ -51,10 +51,10 @@ fun UtilityFilterBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // "All" filter chip
-            FilterChip(
+            HkChip(
+                text = "All utilities",
                 selected = selectedUtility == null,
-                onClick = { onSelectUtility(null) },
-                label = { Text("All Utilities") }
+                onClick = { onSelectUtility(null) }
             )
 
             // Utility Type specific chips with clean M3 Icons (no emojis!)
@@ -64,17 +64,11 @@ fun UtilityFilterBar(
                     UtilityType.WATER -> Icons.Default.WaterDrop
                     UtilityType.PROPANE -> Icons.Default.LocalFireDepartment
                 }
-                FilterChip(
+                HkChip(
+                    text = type.displayName,
                     selected = selectedUtility == type,
                     onClick = { onSelectUtility(type) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    },
-                    label = { Text(type.displayName) }
+                    leadingIcon = icon
                 )
             }
 
@@ -100,36 +94,9 @@ private fun SingleChoiceSegmentedControl(
     selectedHorizon: TimeHorizon,
     onSelectHorizon: (TimeHorizon) -> Unit
 ) {
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            TimeHorizon.values().forEach { horizon ->
-                val isSelected = selectedHorizon == horizon
-                Surface(
-                    shape = MaterialTheme.shapes.small,
-                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0f),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(34.dp),
-                    onClick = { onSelectHorizon(horizon) }
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = horizon.label,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-    }
+    HkSegmentedControl(
+        segments = TimeHorizon.values().map { HkSegment(it, it.label) },
+        selected = selectedHorizon,
+        onSelect = onSelectHorizon
+    )
 }

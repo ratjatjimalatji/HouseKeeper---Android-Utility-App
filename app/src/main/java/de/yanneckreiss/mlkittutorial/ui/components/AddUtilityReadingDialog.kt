@@ -62,11 +62,10 @@ fun AddUtilityReadingDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     UtilityType.values().forEach { type ->
-                        FilterChip(
+                        HkChip(
+                            text = type.displayName,
                             selected = selectedType == type,
-                            onClick = { selectedType = type },
-                            label = { Text("${type.emoji} ${type.displayName}") },
-                            modifier = Modifier.weight(1f)
+                            onClick = { selectedType = type }
                         )
                     }
                 }
