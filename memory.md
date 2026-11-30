@@ -22,6 +22,7 @@ The design pages open straight from disk in a browser. There is no build step.
 - **Amber is a fill, not a text colour.** `#FFB020` is used for primary buttons, the Scan button, switches and selected states, always with `#241800` ink on top. Amber as text or icons uses `#8F5600`, because `#FFB020` on white is only 1.8:1.
 - **Fonts:** Roboto for words. Roboto Mono for anything read off a meter: readings, units, rand, countdowns, join codes and uppercase labels.
 - **Utility colours** are separate from brand and status colours: electricity `#B86E00`, water `#0A7C96`, gas `#C9402A`. They pass only 3:1, so use them for icons, charts and large numbers, never small text.
+- **Ink shades:** small text on the water and gas soft backgrounds uses `--water-ink` `#09728A` and `--gas-ink` `#B93B27`. The base water/gas colours are only 4.2 and 4.1:1 there.
 - **Success is `#1C7943`** (was `#1E7F47`, which was 4.31:1 on its soft background, below AA for badge text).
 - **Daily usage is always a bar chart**, never a line graph. Grey bars are normal days, gas-red are anomalies, hatched are projected days, ink is the selected day, with a dashed average line.
 - **Utility tiles are one component used twice.** On Home they open the scanner and show "last logged". On Reports they pick the utility, show the month-end value, and the selected tile gets a 2 dp amber border.
@@ -53,6 +54,11 @@ The design pages open straight from disk in a browser. There is no build step.
   - `HkSegmentedControl` (with `HkSegment(value, label, icon)`) switches a view or picks one of 2–4 options.
   - `HkSwitchRow` and `HkRadioRow` make the whole row the touch target, so the inner `HkSwitch`/`HkRadio` gets `onCheckedChange = null` / `onClick = null`. Switches apply immediately, with no Save.
   - Don't use M3 `FilterChip`, `Switch` or `RadioButton`. Colours live in pure functions covered by `HkSelectionColorsTest`.
+- **Badges, tags, avatars:**
+  - Use `HkBadge(text, tone)` or the presets: `HkConfidenceBadge`, `HkSyncBadge` (`compact` = icon only), `HkSeverityBadge` and `HkChangeBadge`.
+  - In `HkChangeBadge`, usage going **up is Danger** by default. Keep the label short ("vs Oct"); badges are one line with an ellipsis, so put details in a caption.
+  - `HkTag` is the uppercase mono label (roles; OWNER = Accent; Finished; Sponsored).
+  - `HkAvatar(name)` shows initials with a stable tone from `avatarToneFor(id)`, never other members' photos.
 - `HkTokensTest` checks exact values, WCAG contrast (4.5:1 text, 3:1 utility graphics) and the Material mapping. Keep it passing when changing tokens.
 
 ## Gas cylinder model (keep in sync with `gas/model/GasCylinder.kt`)
@@ -93,6 +99,7 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
 | 2026-11-26 | Merged `docs/issue-7-readme-showcase-screenshots` into `develop` (PR #10) as the baseline before the redesign. |
+| 2026-11-30 | Badges built. Water and gas avatar initials failed AA (4.21, 4.08), so new ink tokens were added to the design first. A stable trend now shows a neutral badge instead of green. Long change labels are split into badge + caption. |
 | 2026-11-30 | Selection controls built. The Reports "NOW" month tag (not in the prototype) is kept as a small outlined mono label inside the chip. |
 | 2026-11-30 | `HkTextField`/`HkReadingField` built. Warning borders use electricity amber, but warning text uses the darker `warning` token, because `elec` is only 3.99:1 on white. |
 | 2026-11-30 | `HkButton` built. Pressed colours for tonal (`#FFE3A6`) and danger (`#8C1D18`) were hard-coded in `hk.css` and are now tokens, added to the design first. Closing a sheet uses Secondary, not Primary. |
