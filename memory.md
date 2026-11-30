@@ -32,6 +32,11 @@ The design pages open straight from disk in a browser. There is no build step.
 - **Every screen designs its empty, loading and error states.** An empty state says what's missing and why it matters, and gives one action.
 - **Undo over confirm.** Saves show a snackbar with UNDO. Only irreversible actions open a confirmation dialog, and its button names the action.
 
+## Utility types (`entry/data/local/UtilityType.kt`)
+
+- Only **ELECTRICITY, WATER, PROPANE** (LPG cylinders). Natural gas (`UtilityType.GAS`, m³) was removed. The prototype only has LPG, and it wins over the spec's "natural gas" meter type.
+- An entry's utility is **inferred from its description text** (`Entry.utilityType` → `UtilityType.fromString`). Legacy "gas"/"natural"/"🔥" descriptions map to PROPANE, and "m³"/"m3" maps to WATER. Never let an unknown gas entry fall through to ELECTRICITY, or it distorts electricity reports.
+
 ## Gas cylinder model (keep in sync with `gas/model/GasCylinder.kt`)
 
 - **Sizes** 4 / 9 / 14 / 48 kg, with default durations of 20 / 50 / 85 / 240 days (`CylinderSizeInfoList`). There is **no 19 kg size**.
@@ -69,4 +74,5 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
 | 2026-11-26 | Merged `docs/issue-7-readme-showcase-screenshots` into `develop` (PR #10) as the baseline before the redesign. |
+| 2026-11-30 | Removed natural gas as a utility. Gas means LPG cylinders only. Legacy gas descriptions map to Propane, and sample data seeds Water instead (PR: feature/remove-natural-gas-utility). |
 | 2026-11-29 | `design/prototype.html` (+ design system) is the source of truth for UI and behaviour. The spec guides scope and rules. `/advisor` is consulted for architecture, prototype/spec conflicts and high-risk steps. `/gitflow` is used for every change. |
