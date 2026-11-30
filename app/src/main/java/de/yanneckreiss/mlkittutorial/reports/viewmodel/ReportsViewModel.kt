@@ -34,7 +34,7 @@ class ReportsViewModel @Inject constructor(
     // Past 6 months list
     val availableMonths: List<MonthOption> = createAvailableMonthsList(today.year, today.monthNumber)
 
-    private val _selectedUtility = MutableStateFlow(UtilityType.GAS)
+    private val _selectedUtility = MutableStateFlow(UtilityType.ELECTRICITY)
     val selectedUtility: StateFlow<UtilityType> = _selectedUtility.asStateFlow()
 
     private val _selectedMonth = MutableStateFlow(availableMonths.first())
@@ -120,7 +120,6 @@ class ReportsViewModel @Inject constructor(
     private fun getDefaultPreviousMonthUnits(utilityType: UtilityType): Double {
         return when (utilityType) {
             UtilityType.ELECTRICITY -> 420.0
-            UtilityType.GAS -> 82.0
             UtilityType.PROPANE -> 18.0
             UtilityType.WATER -> 6400.0
         }
@@ -181,9 +180,9 @@ class ReportsViewModel @Inject constructor(
 
         private fun generateSampleHistoricalEntries(): List<Entry> {
             val list = mutableListOf<Entry>()
-            // Generate sample readings across past months for Gas, Electricity, and Propane
+            // Generate sample readings across past months for Water, Electricity, and Propane
             val utilityConfigs = listOf(
-                Triple("Natural Gas [m³]", 120.0, 2.5),
+                Triple("Water [L]", 125000.0, 220.0),
                 Triple("Electricity [kWh]", 2400.0, 14.0),
                 Triple("Propane Gas [kg]", 18.0, 0.6)
             )

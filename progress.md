@@ -40,6 +40,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | 0.13 | Bottom nav (4 tabs + raised amber Scan button) and app bar with household switcher | DS › Navigation | `AppNavHost.kt`, `ui/MainScreen.kt` | ⬜ | |
 | 0.14 | Bar chart for daily usage (normal, anomaly, projected, selected, average line) | DS › Charts | replaces `ReportsLineGraph.kt` | ⬜ | |
 | 0.15 | Stat grid (value + change or confidence) | DS › Charts | `ReportsProjectionCards.kt` | 🟡 | |
+| 0.16 | Utility types match the design: Electricity, Water, Gas = LPG only (natural gas removed; legacy entries map to Propane) | Prototype tiles | `UtilityType.kt` + all `when` branches | ✅ | #12 |
 
 ## 1. Home (`#home`)
 
@@ -174,4 +175,5 @@ Each screen above is only done when these states are built too.
 | Date | Change | PR |
 | --- | --- | --- |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
+| 2026-11-30 | Added 0.16: natural gas removed, utility types now match the prototype. | #12 |
 | 2026-11-29 | `CLAUDE.md` now requires updating this file in every PR and sets the prototype as the source of truth. | #11 |

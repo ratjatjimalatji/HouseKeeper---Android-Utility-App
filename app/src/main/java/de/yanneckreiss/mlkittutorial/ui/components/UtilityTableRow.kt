@@ -53,7 +53,7 @@ fun UtilityTableRow(
     val utilityIcon = when (utility) {
         UtilityType.ELECTRICITY -> Icons.Default.FlashOn
         UtilityType.WATER -> Icons.Default.WaterDrop
-        UtilityType.GAS, UtilityType.PROPANE -> Icons.Default.LocalFireDepartment
+        UtilityType.PROPANE -> Icons.Default.LocalFireDepartment
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -110,7 +110,6 @@ fun UtilityTableRow(
                         text = when (utility) {
                             UtilityType.ELECTRICITY -> "Power"
                             UtilityType.WATER -> "Water"
-                            UtilityType.GAS -> "Gas"
                             UtilityType.PROPANE -> "Propane"
                         },
                         style = MaterialTheme.typography.bodySmall,
