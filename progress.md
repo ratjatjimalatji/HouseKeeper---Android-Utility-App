@@ -25,10 +25,10 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 
 | # | Item | Design ref | Compose target | Status | PR |
 | --- | --- | --- | --- | --- | --- |
-| 0.1 | Amber Daylight colour tokens as `HkColors` (all hex values in `hk.css`) | DS › Colour | `ui/theme/Color.kt`, `Theme.kt` | ⬜ | |
-| 0.2 | Type scale `HkType`: Roboto + Roboto Mono (readings, money, labels) | DS › Typography | `ui/theme/Type.kt`, add Roboto Mono font | ⬜ | |
-| 0.3 | Shape, spacing and elevation tokens | DS › Spacing | `ui/theme/` | ⬜ | |
-| 0.4 | `HkButton` (primary, secondary, tonal, ghost, danger; default, pressed, focused, disabled, loading) | DS › Buttons | `ui/components/` | ⬜ | |
+| 0.1 | Amber Daylight colour tokens as `HkColors` (all hex values in `hk.css`), mapped onto Material 3; light only, dynamic colour off | DS › Colour | `ui/theme/Color.kt`, `Theme.kt` (`HouseKeeperTheme`, `HkTheme`) | ✅ | #PR |
+| 0.2 | Type scale `HkType`: Roboto + Roboto Mono (readings, money, labels), mapped onto Material typography | DS › Typography | `ui/theme/Type.kt`, `res/font/roboto_mono_*.ttf` | ✅ | #PR |
+| 0.3 | Shape, spacing, elevation and motion tokens (`HkRadius`, `HkShapes`, `HkSpacing`, `HkElevation`, `HkMotion`) | DS › Spacing | `ui/theme/Dimens.kt` | ✅ | #PR |
+| 0.4 | `HkButton` (primary, secondary, tonal, ghost, danger; default, pressed, focused, disabled, loading). Until then, stock M3 `Button`s render dark amber-brown (`colorScheme.primary` = amber text) instead of the amber fill. | DS › Buttons | `ui/components/` | ⬜ | |
 | 0.5 | Inputs: text field and reading field with unit, help, warning and error | DS › Inputs | `ui/components/` | ⬜ | |
 | 0.6 | Chips, segmented buttons, switches, radios | DS › Chips, Switches | `ui/components/` | ⬜ | |
 | 0.7 | Badges (confidence, sync, severity), role tags, avatars | DS › Badges | `ui/components/` | ⬜ | |
@@ -41,6 +41,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | 0.14 | Bar chart for daily usage (normal, anomaly, projected, selected, average line) | DS › Charts | replaces `ReportsLineGraph.kt` | ⬜ | |
 | 0.15 | Stat grid (value + change or confidence) | DS › Charts | `ReportsProjectionCards.kt` | 🟡 | |
 | 0.16 | Utility types match the design: Electricity, Water, Gas = LPG only (natural gas removed; legacy entries map to Propane) | Prototype tiles | `UtilityType.kt` + all `when` branches | ✅ | #12 |
+| 0.17 | Dark theme: design it in the prototype first, then add a dark `HkColors` | — | `ui/theme/` | ⬜ (design first) | |
 
 ## 1. Home (`#home`)
 
@@ -175,5 +176,6 @@ Each screen above is only done when these states are built too.
 | Date | Change | PR |
 | --- | --- | --- |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
+| 2026-11-30 | 0.1–0.3 done: Amber Daylight tokens, Roboto Mono, shapes/spacing/elevation/motion. Added 0.17 (dark theme). Success token darkened to `#1C7943` for AA. | #PR |
 | 2026-11-30 | Added 0.16: natural gas removed, utility types now match the prototype. | #12 |
 | 2026-11-29 | `CLAUDE.md` now requires updating this file in every PR and sets the prototype as the source of truth. | #11 |
