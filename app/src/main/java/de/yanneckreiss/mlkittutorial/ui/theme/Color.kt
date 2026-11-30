@@ -35,6 +35,7 @@ data class HkColors(
     val onPrimary: Color,
     val primaryText: Color,
     val primarySoft: Color,
+    val primarySoftPressed: Color,
     // Utilities
     val elec: Color,
     val elecSoft: Color,
@@ -49,6 +50,7 @@ data class HkColors(
     val warningSoft: Color,
     val danger: Color,
     val dangerSoft: Color,
+    val dangerPressed: Color,
     val info: Color,
     val infoSoft: Color,
     // Inverse & special
@@ -78,6 +80,7 @@ val AmberDaylight = HkColors(
     onPrimary = Color(0xFF241800),
     primaryText = Color(0xFF8F5600),
     primarySoft = Color(0xFFFFF1D2),
+    primarySoftPressed = Color(0xFFFFE3A6),
 
     elec = Color(0xFFB86E00),
     elecSoft = Color(0xFFFFF1D2),
@@ -92,6 +95,7 @@ val AmberDaylight = HkColors(
     warningSoft = Color(0xFFFFF1D2),
     danger = Color(0xFFB3261E),
     dangerSoft = Color(0xFFF9DEDC),
+    dangerPressed = Color(0xFF8C1D18),
     info = Color(0xFF3E5BA9),
     infoSoft = Color(0xFFE3E9FA),
 

@@ -1,5 +1,7 @@
 package de.yanneckreiss.mlkittutorial.gas.ui
 
+import de.yanneckreiss.mlkittutorial.ui.components.HkButtonSize
+import de.yanneckreiss.mlkittutorial.ui.components.HkButton
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -957,27 +959,13 @@ private fun DynamicColorPaletteSection(
             Divider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
 
             // 4. PRIMARY SAVE / UPDATE BUTTON
-            Button(
+            HkButton(
+                text = if (isSavedCylinder) "Update ${cylinder.sizeKg} kg cylinder" else "Save new ${cylinder.sizeKg} kg cylinder",
                 onClick = onSaveCylinder,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                )
-            ) {
-                Icon(
-                    imageVector = if (isSavedCylinder) Icons.Default.Save else Icons.Default.AddCircle,
-                    contentDescription = null
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = if (isSavedCylinder) "Update Focused ${cylinder.sizeKg} kg Cylinder" else "Save & Log New ${cylinder.sizeKg} kg Cylinder",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+                size = HkButtonSize.Large,
+                leadingIcon = if (isSavedCylinder) Icons.Default.Save else Icons.Default.AddCircle,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

@@ -136,14 +136,14 @@ fun WeatherScoreBottomSheet(
                 }
             }
 
-            Button(
+            HkButton(
+                text = "Close diagnostics",
                 onClick = onDismiss,
+                variant = HkButtonVariant.Secondary,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 12.dp)
-            ) {
-                Text("Close Diagnostics")
-            }
+            )
         }
     }
 }

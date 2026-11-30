@@ -1,5 +1,8 @@
 package de.yanneckreiss.mlkittutorial.ui.camera
 
+import de.yanneckreiss.mlkittutorial.ui.components.HkButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color as AndroidColor
@@ -290,23 +293,16 @@ private fun BottomPanel(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Button(
+            HkButton(
+                text = "Confirm & Save",
                 onClick = {
                     focusManager.clearFocus()
                     if (isReadyToConfirm) onConfirm(readingToSave, isManualEntry)
                 },
                 enabled = isReadyToConfirm,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AccentGreen,
-                    disabledContainerColor = Color.DarkGray
-                )
-            ) {
-                Text("Confirm & Save", fontWeight = FontWeight.SemiBold, color = Color.White)
-            }
+                leadingIcon = Icons.Default.Check,
+                modifier = Modifier.weight(1f)
+            )
 
             OutlinedButton(
                 onClick = onCancel,

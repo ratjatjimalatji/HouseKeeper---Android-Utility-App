@@ -1,5 +1,6 @@
 package de.yanneckreiss.mlkittutorial.view
 
+import de.yanneckreiss.mlkittutorial.ui.components.HkButton
 import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -463,12 +464,12 @@ private fun EmptyTrackingState(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Button(
+                HkButton(
+                    text = "Log your first reading",
                     onClick = onAddReading,
+                    leadingIcon = Icons.Default.Add,
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Log First Utility Reading")
-                }
+                )
             }
         }
     }

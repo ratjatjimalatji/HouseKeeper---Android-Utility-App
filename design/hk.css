@@ -21,6 +21,7 @@
   --on-primary:#241800;    /* text/icons on primary */
   --primary-text:#8F5600;  /* amber as text/icon on light surfaces (AA) */
   --primary-soft:#FFF1D2;  /* selected chips, highlights */
+  --primary-soft-pressed:#FFE3A6; /* pressed tonal button */
 
   /* ---- Utilities ---- */
   --elec:#B86E00;  --elec-soft:#FFF1D2;
@@ -30,7 +31,7 @@
   /* ---- Status ---- */
   --success:#1C7943; --success-soft:#DDF3E5;
   --warning:#8F5600; --warning-soft:#FFF1D2;
-  --danger:#B3261E;  --danger-soft:#F9DEDC;
+  --danger:#B3261E;  --danger-soft:#F9DEDC; --danger-pressed:#8C1D18;
   --info:#3E5BA9;    --info-soft:#E3E9FA;
 
   /* ---- Inverse & special ---- */
@@ -87,11 +88,11 @@
 .btn-secondary{background:var(--surface);color:var(--text);border-color:var(--line)}
 .btn-secondary:active,.btn-secondary.is-pressed{background:var(--surface-2)}
 .btn-tonal{background:var(--primary-soft);color:var(--primary-text)}
-.btn-tonal:active,.btn-tonal.is-pressed{background:#FFE3A6}
+.btn-tonal:active,.btn-tonal.is-pressed{background:var(--primary-soft-pressed)}
 .btn-ghost{background:transparent;color:var(--primary-text);padding:0 10px}
 .btn-ghost:active,.btn-ghost.is-pressed{background:var(--primary-soft)}
 .btn-danger{background:var(--danger);color:#fff}
-.btn-danger:active,.btn-danger.is-pressed{background:#8C1D18}
+.btn-danger:active,.btn-danger.is-pressed{background:var(--danger-pressed)}
 .btn[disabled],.btn.is-disabled{background:var(--surface-2);color:var(--text-3);border-color:transparent;cursor:not-allowed;box-shadow:none}
 .btn-secondary[disabled],.btn-secondary.is-disabled{background:var(--surface);border-color:var(--line)}
 .btn-ghost[disabled],.btn-ghost.is-disabled{background:transparent}
