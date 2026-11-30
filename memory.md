@@ -21,7 +21,8 @@ The design pages open straight from disk in a browser. There is no build step.
 - **Direction: Amber Daylight.** Light theme. Its layout comes from exploration B ("Meter Display"), with the Home utility icon tiles taken from C.
 - **Amber is a fill, not a text colour.** `#FFB020` is used for primary buttons, the Scan button, switches and selected states, always with `#241800` ink on top. Amber as text or icons uses `#8F5600`, because `#FFB020` on white is only 1.8:1.
 - **Fonts:** Roboto for words. Roboto Mono for anything read off a meter: readings, units, rand, countdowns, join codes and uppercase labels.
-- **Utility colours** are separate from brand and status colours: electricity `#B86E00`, water `#0A7C96`, gas `#C9402A`.
+- **Utility colours** are separate from brand and status colours: electricity `#B86E00`, water `#0A7C96`, gas `#C9402A`. They pass only 3:1, so use them for icons, charts and large numbers, never small text.
+- **Success is `#1C7943`** (was `#1E7F47`, which was 4.31:1 on its soft background, below AA for badge text).
 - **Daily usage is always a bar chart**, never a line graph. Grey bars are normal days, gas-red are anomalies, hatched are projected days, ink is the selected day, with a dashed average line.
 - **Utility tiles are one component used twice.** On Home they open the scanner and show "last logged". On Reports they pick the utility, show the month-end value, and the selected tile gets a 2 dp amber border.
 - **Scan button**: a raised amber button in the centre of the bottom nav on every tab. Four tabs: Home, Reports, Household, Settings.
@@ -36,6 +37,16 @@ The design pages open straight from disk in a browser. There is no build step.
 
 - Only **ELECTRICITY, WATER, PROPANE** (LPG cylinders). Natural gas (`UtilityType.GAS`, m³) was removed. The prototype only has LPG, and it wins over the spec's "natural gas" meter type.
 - An entry's utility is **inferred from its description text** (`Entry.utilityType` → `UtilityType.fromString`). Legacy "gas"/"natural"/"🔥" descriptions map to PROPANE, and "m³"/"m3" maps to WATER. Never let an unknown gas entry fall through to ELECTRICITY, or it distorts electricity reports.
+
+## Theme tokens in code (`ui/theme/`)
+
+- Wrap UI in **`HouseKeeperTheme`** (in `MainActivity`). Read tokens with **`HkTheme.colors`**, `HkTheme.type`, `HkSpacing`, `HkRadius`, `HkElevation` and `HkMotion`. Names mirror `design/hk.css` one to one: change both together, design first.
+- **Material mapping gotcha:** `MaterialTheme.colorScheme.primary` is **amber *text*** (`#8F5600`), because about 40 existing screens tint text and icons with it. The amber **fill** is `colorScheme.primaryContainer` / `HkTheme.colors.primary`. So stock M3 `Button`s render brown until `HkButton` (progress 0.4) replaces them. New components use `HkTheme.colors`, not `colorScheme`.
+- `surfaceTint` = surface (white), so elevated cards and nav bars don't get a brown tonal tint.
+- **Light only, dynamic colour off.** Dark mode is designed in the prototype first (progress 0.17).
+- **Fonts:** Roboto = system sans. Roboto Mono is bundled as static `res/font/roboto_mono_regular.ttf` and `roboto_mono_medium.ttf` (400/500 only; Apache 2.0, see `THIRD_PARTY_NOTICES.md`). Static files avoid the experimental variable-font API in Compose BOM 2023.06. The mono `label` style is uppercase by design: callers pass `text.uppercase()`.
+- **`R` lives in `de.yanneckreiss.cameraxtutorial.R`** (the Gradle `namespace`), not the source package `de.yanneckreiss.mlkittutorial`.
+- `HkTokensTest` checks exact values, WCAG contrast (4.5:1 text, 3:1 utility graphics) and the Material mapping. Keep it passing when changing tokens.
 
 ## Gas cylinder model (keep in sync with `gas/model/GasCylinder.kt`)
 
@@ -74,5 +85,6 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
 | 2026-11-26 | Merged `docs/issue-7-readme-showcase-screenshots` into `develop` (PR #10) as the baseline before the redesign. |
+| 2026-11-30 | Design tokens in Compose: light only, no dynamic colour, Material `primary` = amber text and `primaryContainer` = amber fill, Roboto Mono bundled as static files. Success darkened to `#1C7943` in `hk.css` first, for AA. |
 | 2026-11-30 | Removed natural gas as a utility. Gas means LPG cylinders only. Legacy gas descriptions map to Propane, and sample data seeds Water instead (PR: feature/remove-natural-gas-utility). |
 | 2026-11-29 | `design/prototype.html` (+ design system) is the source of truth for UI and behaviour. The spec guides scope and rules. `/advisor` is consulted for architecture, prototype/spec conflicts and high-risk steps. `/gitflow` is used for every change. |
