@@ -1,5 +1,9 @@
 package de.yanneckreiss.mlkittutorial.settings.ui
 
+import de.yanneckreiss.mlkittutorial.ui.components.HkBadgeTone
+import de.yanneckreiss.mlkittutorial.ui.components.HkBadge
+import de.yanneckreiss.mlkittutorial.ui.components.HkTagStyle
+import de.yanneckreiss.mlkittutorial.ui.components.HkTag
 import de.yanneckreiss.mlkittutorial.ui.components.HkButtonSize
 import de.yanneckreiss.mlkittutorial.ui.components.HkButtonVariant
 import de.yanneckreiss.mlkittutorial.ui.components.HkButton
@@ -276,18 +280,7 @@ private fun OcrModelItemCard(
                             fontWeight = FontWeight.Bold
                         )
                         if (isSelected) {
-                            Surface(
-                                shape = RoundedCornerShape(4.dp),
-                                color = MaterialTheme.colorScheme.primary
-                            ) {
-                                Text(
-                                    text = "ACTIVE",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
-                                )
-                            }
+                            HkTag("Active", style = HkTagStyle.Accent)
                         }
                     }
 
@@ -299,18 +292,7 @@ private fun OcrModelItemCard(
                 }
 
                 // Size Badge
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Text(
-                        text = model.sizeLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
+                HkBadge(model.sizeLabel, HkBadgeTone.Neutral)
             }
 
             // Download Status & Actions Row

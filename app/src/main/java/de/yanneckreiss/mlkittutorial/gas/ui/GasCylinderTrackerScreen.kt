@@ -1,5 +1,8 @@
 package de.yanneckreiss.mlkittutorial.gas.ui
 
+import de.yanneckreiss.mlkittutorial.ui.components.HkTag
+import de.yanneckreiss.mlkittutorial.ui.components.HkBadgeTone
+import de.yanneckreiss.mlkittutorial.ui.components.HkBadge
 import de.yanneckreiss.mlkittutorial.ui.components.HkSegment
 import de.yanneckreiss.mlkittutorial.ui.components.HkSegmentedControl
 import de.yanneckreiss.mlkittutorial.ui.components.HkTextField
@@ -552,17 +555,10 @@ private fun CylinderHeroVisualCard(
                     )
                 }
 
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = if (isSavedCylinder) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Text(
-                        text = if (isSavedCylinder) "Editing Saved ${focusedCylinder.sizeKg} kg" else "+ New Cylinder Template",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isSavedCylinder) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
+                if (isSavedCylinder) {
+                    HkBadge("Editing ${focusedCylinder.sizeKg} kg", HkBadgeTone.Neutral, icon = Icons.Default.Edit)
+                } else {
+                    HkBadge("New cylinder", HkBadgeTone.Info, icon = Icons.Default.AddCircle)
                 }
             }
 
@@ -1042,31 +1038,9 @@ private fun CylinderHistoryItemCard(
                     )
 
                     if (isCurrentActive) {
-                        Surface(
-                            shape = RoundedCornerShape(4.dp),
-                            color = Color(0xFFE8F5E9)
-                        ) {
-                            Text(
-                                text = "ACTIVE",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF2E7D32),
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
-                            )
-                        }
+                        HkBadge("Active", HkBadgeTone.Success)
                     } else {
-                        Surface(
-                            shape = RoundedCornerShape(4.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant
-                        ) {
-                            Text(
-                                text = "FINISHED",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
-                            )
-                        }
+                        HkTag("Finished")
                     }
                 }
 

@@ -1,5 +1,6 @@
 package de.yanneckreiss.mlkittutorial.reports.ui.components
 
+import de.yanneckreiss.mlkittutorial.ui.components.HkChangeBadge
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -152,32 +153,19 @@ private fun TrendIndicatorBadge(
     direction: TrendDirection,
     label: String
 ) {
-    val isUp = direction == TrendDirection.INCREASING
-    val badgeColor = if (isUp) MaterialTheme.colorScheme.errorContainer else Color(0xFFE8F5E9)
-    val textColor = if (isUp) MaterialTheme.colorScheme.onErrorContainer else Color(0xFF2E7D32)
-    val icon = if (isUp) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward
-
-    Surface(
-        shape = RoundedCornerShape(6.dp),
-        color = badgeColor
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = textColor,
-                modifier = Modifier.size(12.dp)
-            )
-            Text(
-                text = "${String.format(Locale.US, "%.1f", percentage)}% $label",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = textColor
-            )
+    // Usage going up is bad (Danger); down is good (Success). Stable shows as neutral.
+    val signed = when (direction) {
+        TrendDirection.INCREASING -> kotlin.math.abs(percentage)
+        TrendDirection.DECREASING -> -kotlin.math.abs(percentage)
+        else -> 0.0
+    }
+    // Badges are one line: keep "vs last month" in the badge and move "(406.0 kWh)" to a caption.
+    val detail = Regex("\\((.*)\\)").find(label)?.groupValues?.get(1)
+    val shortLabel = label.replace(Regex("\\s*\\(.*\\)"), "")
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        HkChangeBadge(percent = signed, label = shortLabel)
+        if (detail != null) {
+            Text(text = "Previous: $detail", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
