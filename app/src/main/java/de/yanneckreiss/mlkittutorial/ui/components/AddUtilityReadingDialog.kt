@@ -1,5 +1,6 @@
 package de.yanneckreiss.mlkittutorial.ui.components
 
+import androidx.compose.ui.text.input.ImeAction
 import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -71,22 +72,21 @@ fun AddUtilityReadingDialog(
                 }
 
                 // Meter Reading Input
-                OutlinedTextField(
+                val readingInvalid = readingText.isNotEmpty() && !isValid
+                HkReadingField(
                     value = readingText,
                     onValueChange = { readingText = it },
-                    label = { Text("Consumption (${selectedType.defaultUnit})") },
-                    placeholder = {
-                        Text(
-                            when (selectedType) {
-                                UtilityType.ELECTRICITY -> "e.g. 15.4 kWh"
-                                UtilityType.WATER -> "e.g. 310.0 L"
-                                UtilityType.PROPANE -> "e.g. 1.2 kg"
-                            }
-                        )
+                    label = "Consumption",
+                    unit = selectedType.defaultUnit,
+                    placeholder = when (selectedType) {
+                        UtilityType.ELECTRICITY -> "15.4"
+                        UtilityType.WATER -> "310.0"
+                        UtilityType.PROPANE -> "1.2"
                     },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
+                    status = if (readingInvalid) HkFieldStatus.Error else HkFieldStatus.None,
+                    message = if (readingInvalid) "Enter a number of 0 or more" else null,
+                    imeAction = ImeAction.Next,
+                    modifier = Modifier.fillMaxWidth()
                 )
 
                 // Weather and Temp Inputs
@@ -94,33 +94,31 @@ fun AddUtilityReadingDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedTextField(
+                    HkTextField(
                         value = ambientTempText,
                         onValueChange = { ambientTempText = it },
-                        label = { Text("Ambient °C") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.weight(1f),
-                        singleLine = true
+                        label = "Temperature",
+                        unit = "°C",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                        modifier = Modifier.weight(1f)
                     )
 
-                    OutlinedTextField(
+                    HkTextField(
                         value = weatherScoreText,
                         onValueChange = { weatherScoreText = it },
-                        label = { Text("Weather Score") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.weight(1f),
-                        singleLine = true
+                        label = "Weather score",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                        modifier = Modifier.weight(1f)
                     )
                 }
 
                 // Description Input
-                OutlinedTextField(
+                HkTextField(
                     value = descriptionText,
                     onValueChange = { descriptionText = it },
-                    label = { Text("Note / Description (Optional)") },
-                    placeholder = { Text("e.g. Morning routine, heating geyser") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
+                    label = "Note (optional)",
+                    placeholder = "e.g. Morning routine, heating geyser",
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         },
