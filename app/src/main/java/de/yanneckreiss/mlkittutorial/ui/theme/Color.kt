@@ -41,8 +41,12 @@ data class HkColors(
     val elecSoft: Color,
     val water: Color,
     val waterSoft: Color,
+    /** Small text on [waterSoft] (avatar initials): 4.8:1. [water] itself is for icons. */
+    val waterInk: Color,
     val gas: Color,
     val gasSoft: Color,
+    /** Small text on [gasSoft] (avatar initials): 4.7:1. [gas] itself is for icons. */
+    val gasInk: Color,
     // Status
     val success: Color,
     val successSoft: Color,
@@ -86,8 +90,10 @@ val AmberDaylight = HkColors(
     elecSoft = Color(0xFFFFF1D2),
     water = Color(0xFF0A7C96),
     waterSoft = Color(0xFFDDF3F8),
+    waterInk = Color(0xFF09728A),
     gas = Color(0xFFC9402A),
     gasSoft = Color(0xFFFDE4DE),
+    gasInk = Color(0xFFB93B27),
 
     success = Color(0xFF1C7943),
     successSoft = Color(0xFFDDF3E5),
