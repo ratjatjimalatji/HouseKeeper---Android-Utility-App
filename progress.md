@@ -30,7 +30,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | 0.3 | Shape, spacing, elevation and motion tokens (`HkRadius`, `HkShapes`, `HkSpacing`, `HkElevation`, `HkMotion`) | DS › Spacing | `ui/theme/Dimens.kt` | ✅ | #13 |
 | 0.4 | `HkButton` (primary, secondary, tonal, ghost, danger; default, pressed, focused, disabled, loading; S/M/L). All 8 filled M3 `Button`s replaced. Remaining `TextButton`/`OutlinedButton`/`FilledTonalButton` already match ghost/tonal and move over as their screens are rebuilt. | DS › Buttons | `ui/components/HkButton.kt` | ✅ | #14 |
 | 0.5 | Inputs: `HkTextField` + `HkReadingField` (label above, unit, leading icon, help/success/warning/error message, disabled, loading). Replaced the `OutlinedTextField`s in manual entry, the add-reading dialog and gas service details. The Settings model dropdown (→ radios, 7.4) and the dark scanner panel (→ 2.x) are left for their rows. | DS › Inputs | `ui/components/HkTextField.kt` | ✅ | #15 |
-| 0.6 | Chips, segmented buttons, switches, radios | DS › Chips, Switches | `ui/components/` | ⬜ | |
+| 0.6 | `HkChip`, `HkSegmentedControl`, `HkSwitch`, `HkRadio`, plus `HkSwitchRow`/`HkRadioRow` setting rows. Replaced the gas status chips, Reports month chips, add-reading type chips and history filter bar (chips + segmented). The Reports utility toggle stays until 4.1 (tiles). | DS › Chips, Switches | `ui/components/HkSelectionControls.kt` | ✅ | #PR |
 | 0.7 | Badges (confidence, sync, severity), role tags, avatars | DS › Badges | `ui/components/` | ⬜ | |
 | 0.8 | Card, list row, `UtilityTile` (Home and Reports variants, selected state) | DS › Cards, Tiles | `MeterNavigationCard.kt` → `UtilityTile` | 🟡 | |
 | 0.9 | Skeletons, linear/indeterminate progress, spinner | DS › Loading | `ui/components/` | ⬜ | |
@@ -86,7 +86,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | # | Feature | Spec | Compose target | Status | PR |
 | --- | --- | --- | --- | --- | --- |
 | 4.1 | **Reuse the Home utility tiles** as the utility picker (month-end value, selected border) | 4.5 | replaces `UtilityToggleRow.kt` | ⬜ | |
-| 4.2 | Month chips + Custom chip | 4.5 | `MonthSelectorRow.kt` | 🟡 | |
+| 4.2 | Month chips + Custom chip | 4.5 | `MonthSelectorRow.kt` (month chips are `HkChip` since #PR; the Custom chip is still missing) | 🟡 | |
 | 4.3 | Stat grid: next 7 days **with confidence**, month-end use, month-end cost, based on N readings | 4.4 | `ReportsProjectionCards.kt` | 🟡 | |
 | 4.4 | Daily usage as a **bar chart** (not line) with anomaly explanation | 4.4 | replaces `ReportsLineGraph.kt` | ⬜ | |
 | 4.5 | Tariff and cost in rand | 4.4 | `ReportsViewModel.kt` | ⬜ | |
@@ -119,7 +119,7 @@ Rework of the existing `GasCylinderTrackerScreen`. Keep its behaviour and change
 | 6.4 | Side panel: days left (urgency colour), % and kg left, empty date | 4.8 | `GasCylinderTrackerScreen.kt` | ⬜ | |
 | 6.5 | 14-day "gas left" projection bars (today in cylinder colour) | 4.8 | new | ⬜ | |
 | 6.6 | Projection from **past cylinders' kg/day** (average of size ÷ days lasted; default from `CylinderSizeInfoList`) | 4.8 | `GasCylinder.kt` / `GasCylinderViewModel.kt` | ⬜ | |
-| 6.7 | Details card: Status segmented (Active / Used up) | 4.8 | `DynamicColorPaletteSection` | 🟡 restyle | |
+| 6.7 | Details card: Status segmented (Active / Used up) | 4.8 | `DynamicColorPaletteSection` | ✅ | #PR |
 | 6.8 | Size options with mini cylinders at real proportions in the chosen colour | 4.8 | `DynamicColorPaletteSection` | 🟡 restyle | |
 | 6.9 | Colour swatch row (9 colours, Text-coloured selection ring) + tap cylinder to cycle | 4.8 | `DynamicColorPaletteSection` | 🟡 restyle | |
 | 6.10 | Collapsible service dates & details (bought, start, supplier, notes, in service / stored) | 4.8 | existing card | 🟡 restyle | |
@@ -177,6 +177,7 @@ Each screen above is only done when these states are built too.
 | Date | Change | PR |
 | --- | --- | --- |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
+| 2026-11-30 | 0.6 done: chips, segmented control, switch, radio and setting rows. 6.7 done (gas status segmented). | #PR |
 | 2026-11-30 | 0.5 done: `HkTextField`/`HkReadingField`. Found unreachable screens (`EnterToDoDetails`, `EntriesHistoryScreen`), noted on 2.7 and 2.10. | #15 |
 | 2026-11-30 | 0.4 done: `HkButton` + pressed tokens (`--primary-soft-pressed`, `--danger-pressed`); the 8 brown M3 buttons are now amber. Added 0.18 (icon button + Scan FAB). | #14 |
 | 2026-11-30 | 0.1–0.3 done: Amber Daylight tokens, Roboto Mono, shapes/spacing/elevation/motion. Added 0.17 (dark theme). Success token darkened to `#1C7943` for AA. | #13 |
