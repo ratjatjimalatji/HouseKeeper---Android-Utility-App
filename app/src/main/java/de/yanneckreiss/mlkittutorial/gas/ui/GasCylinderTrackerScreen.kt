@@ -1,5 +1,7 @@
 package de.yanneckreiss.mlkittutorial.gas.ui
 
+import de.yanneckreiss.mlkittutorial.ui.components.HkSegment
+import de.yanneckreiss.mlkittutorial.ui.components.HkSegmentedControl
 import de.yanneckreiss.mlkittutorial.ui.components.HkTextField
 import de.yanneckreiss.mlkittutorial.ui.components.HkButtonSize
 import de.yanneckreiss.mlkittutorial.ui.components.HkButton
@@ -805,42 +807,14 @@ private fun DynamicColorPaletteSection(
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FilterChip(
-                        selected = cylinder.isActive,
-                        onClick = { onStatusSelected(true) },
-                        leadingIcon = {
-                            if (cylinder.isActive) {
-                                Icon(
-                                    imageVector = Icons.Default.CheckCircle,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        },
-                        label = { Text("Active (In Use)") },
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    FilterChip(
-                        selected = !cylinder.isActive,
-                        onClick = { onStatusSelected(false) },
-                        leadingIcon = {
-                            if (!cylinder.isActive) {
-                                Icon(
-                                    imageVector = Icons.Default.History,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        },
-                        label = { Text("Used Up (Finished)") },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                HkSegmentedControl(
+                    segments = listOf(
+                        HkSegment(true, "Active (in use)", Icons.Default.LocalFireDepartment),
+                        HkSegment(false, "Used up", Icons.Default.History),
+                    ),
+                    selected = cylinder.isActive,
+                    onSelect = onStatusSelected
+                )
             }
 
             Divider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))

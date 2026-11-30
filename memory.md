@@ -48,6 +48,11 @@ The design pages open straight from disk in a browser. There is no build step.
 - **`R` lives in `de.yanneckreiss.cameraxtutorial.R`** (the Gradle `namespace`), not the source package `de.yanneckreiss.mlkittutorial`.
 - **Buttons:** use `HkButton(text, onClick, variant, size, leadingIcon, enabled, loading, loadingText)`. Never use stock M3 `Button`: it renders brown because of the mapping above. Pick one Primary per area; Danger only behind a confirmation dialog. Loading keeps the colours and ignores taps; feedback is the pressed colour, not a ripple. State colours live in the pure function `hkButtonColors()`, which `HkButtonColorsTest` covers.
 - **Text inputs:** use `HkTextField` (label always above, never placeholder-only) or `HkReadingField` (mono 24 digits, unit on the right, decimal keypad). Show validation through `status` (None / Success / Warning / Error) plus one `message`. Warning means "looks wrong but can save" (sense checks); Error blocks saving. Don't use `OutlinedTextField`. State colours live in `hkFieldColors()`, covered by `HkFieldColorsTest`.
+- **Selection controls:**
+  - `HkChip` filters or picks from a short list. Selected chips show a check by default, and `trailing` holds extras such as the "NOW" tag.
+  - `HkSegmentedControl` (with `HkSegment(value, label, icon)`) switches a view or picks one of 2–4 options.
+  - `HkSwitchRow` and `HkRadioRow` make the whole row the touch target, so the inner `HkSwitch`/`HkRadio` gets `onCheckedChange = null` / `onClick = null`. Switches apply immediately, with no Save.
+  - Don't use M3 `FilterChip`, `Switch` or `RadioButton`. Colours live in pure functions covered by `HkSelectionColorsTest`.
 - `HkTokensTest` checks exact values, WCAG contrast (4.5:1 text, 3:1 utility graphics) and the Material mapping. Keep it passing when changing tokens.
 
 ## Gas cylinder model (keep in sync with `gas/model/GasCylinder.kt`)
@@ -88,6 +93,7 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
 | 2026-11-26 | Merged `docs/issue-7-readme-showcase-screenshots` into `develop` (PR #10) as the baseline before the redesign. |
+| 2026-11-30 | Selection controls built. The Reports "NOW" month tag (not in the prototype) is kept as a small outlined mono label inside the chip. |
 | 2026-11-30 | `HkTextField`/`HkReadingField` built. Warning borders use electricity amber, but warning text uses the darker `warning` token, because `elec` is only 3.99:1 on white. |
 | 2026-11-30 | `HkButton` built. Pressed colours for tonal (`#FFE3A6`) and danger (`#8C1D18`) were hard-coded in `hk.css` and are now tokens, added to the design first. Closing a sheet uses Secondary, not Primary. |
 | 2026-11-30 | Design tokens in Compose: light only, no dynamic colour, Material `primary` = amber text and `primaryContainer` = amber fill, Roboto Mono bundled as static files. Success darkened to `#1C7943` in `hk.css` first, for AA. |
