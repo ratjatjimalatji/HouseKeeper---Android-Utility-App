@@ -29,7 +29,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | 0.2 | Type scale `HkType`: Roboto + Roboto Mono (readings, money, labels), mapped onto Material typography | DS › Typography | `ui/theme/Type.kt`, `res/font/roboto_mono_*.ttf` | ✅ | #13 |
 | 0.3 | Shape, spacing, elevation and motion tokens (`HkRadius`, `HkShapes`, `HkSpacing`, `HkElevation`, `HkMotion`) | DS › Spacing | `ui/theme/Dimens.kt` | ✅ | #13 |
 | 0.4 | `HkButton` (primary, secondary, tonal, ghost, danger; default, pressed, focused, disabled, loading; S/M/L). All 8 filled M3 `Button`s replaced. Remaining `TextButton`/`OutlinedButton`/`FilledTonalButton` already match ghost/tonal and move over as their screens are rebuilt. | DS › Buttons | `ui/components/HkButton.kt` | ✅ | #14 |
-| 0.5 | Inputs: text field and reading field with unit, help, warning and error | DS › Inputs | `ui/components/` | ⬜ | |
+| 0.5 | Inputs: `HkTextField` + `HkReadingField` (label above, unit, leading icon, help/success/warning/error message, disabled, loading). Replaced the `OutlinedTextField`s in manual entry, the add-reading dialog and gas service details. The Settings model dropdown (→ radios, 7.4) and the dark scanner panel (→ 2.x) are left for their rows. | DS › Inputs | `ui/components/HkTextField.kt` | ✅ | #PR |
 | 0.6 | Chips, segmented buttons, switches, radios | DS › Chips, Switches | `ui/components/` | ⬜ | |
 | 0.7 | Badges (confidence, sync, severity), role tags, avatars | DS › Badges | `ui/components/` | ⬜ | |
 | 0.8 | Card, list row, `UtilityTile` (Home and Reports variants, selected state) | DS › Cards, Tiles | `MeterNavigationCard.kt` → `UtilityTile` | 🟡 | |
@@ -66,10 +66,10 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | 2.4 | Digit-by-digit result; unsure digit highlighted; **tap a digit to fix it** | 4.3 | new `ReadingDigits` | ⬜ | |
 | 2.5 | Sense check on the scanner ("+11.2 kWh · normal" / lower than last) | 4.3 | `MeterReadingParser.kt` + new | ⬜ | |
 | 2.6 | Scanner states: scanning, reading found, nothing found (torch, type) | 4.3 | `CameraScreen.kt` | ⬜ | |
-| 2.7 | "Type the reading" prefilled from the scan; live sense checks (lower, far above normal, invalid) | 4.3 | `view/EnterElectricityReading.kt` | 🟡 | |
+| 2.7 | "Type the reading" prefilled from the scan; live sense checks (lower, far above normal, invalid) via `HkReadingField` status/message | 4.3 | Scanner manual panel in `CameraScreen.kt`. ⚠️ `view/EnterElectricityReading.kt` (`EnterToDoDetails`) is never called: reuse or delete it here. | 🟡 | |
 | 2.8 | Save → snackbar with UNDO | 4.3 | existing | ✅ (PR #3, restyle with 0.10) | |
 | 2.9 | Log a top-up (amount, units, preview of new balance) | 4.3 | new screen | ⬜ | |
-| 2.10 | Reading history: utility switch, sync badges, delete with confirmation dialog | 4.3 | `view/EntriesHistoryScreen.kt` | 🟡 | |
+| 2.10 | Reading history: utility switch, sync badges, delete with confirmation dialog | 4.3 | `view/EntriesHistoryScreen.kt`. ⚠️ Unreachable: nothing navigates to `AppRoutes.ENTRIES_HISTORY` (Home "Reports" goes to `REPORTS`), so its add-reading dialog is unreachable too. Wire a route here. | 🟡 | |
 | 2.11 | Optional meter photo ("Keep a photo") | 4.3 | new | ⛔ S3 | |
 
 ## 3. Usage (`#usageE`, `#usageW`)
@@ -177,6 +177,7 @@ Each screen above is only done when these states are built too.
 | Date | Change | PR |
 | --- | --- | --- |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
+| 2026-11-30 | 0.5 done: `HkTextField`/`HkReadingField`. Found unreachable screens (`EnterToDoDetails`, `EntriesHistoryScreen`), noted on 2.7 and 2.10. | #PR |
 | 2026-11-30 | 0.4 done: `HkButton` + pressed tokens (`--primary-soft-pressed`, `--danger-pressed`); the 8 brown M3 buttons are now amber. Added 0.18 (icon button + Scan FAB). | #14 |
 | 2026-11-30 | 0.1–0.3 done: Amber Daylight tokens, Roboto Mono, shapes/spacing/elevation/motion. Added 0.17 (dark theme). Success token darkened to `#1C7943` for AA. | #13 |
 | 2026-11-30 | Added 0.16: natural gas removed, utility types now match the prototype. | #12 |
