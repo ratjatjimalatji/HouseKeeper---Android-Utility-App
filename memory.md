@@ -46,6 +46,7 @@ The design pages open straight from disk in a browser. There is no build step.
 - **Light only, dynamic colour off.** Dark mode is designed in the prototype first (progress 0.17).
 - **Fonts:** Roboto = system sans. Roboto Mono is bundled as static `res/font/roboto_mono_regular.ttf` and `roboto_mono_medium.ttf` (400/500 only; Apache 2.0, see `THIRD_PARTY_NOTICES.md`). Static files avoid the experimental variable-font API in Compose BOM 2023.06. The mono `label` style is uppercase by design: callers pass `text.uppercase()`.
 - **`R` lives in `de.yanneckreiss.cameraxtutorial.R`** (the Gradle `namespace`), not the source package `de.yanneckreiss.mlkittutorial`.
+- **Buttons:** use `HkButton(text, onClick, variant, size, leadingIcon, enabled, loading, loadingText)`. Never use stock M3 `Button`: it renders brown because of the mapping above. Pick one Primary per area; Danger only behind a confirmation dialog. Loading keeps the colours and ignores taps; feedback is the pressed colour, not a ripple. State colours live in the pure function `hkButtonColors()`, which `HkButtonColorsTest` covers.
 - `HkTokensTest` checks exact values, WCAG contrast (4.5:1 text, 3:1 utility graphics) and the Material mapping. Keep it passing when changing tokens.
 
 ## Gas cylinder model (keep in sync with `gas/model/GasCylinder.kt`)
@@ -85,6 +86,7 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
 | 2026-11-26 | Merged `docs/issue-7-readme-showcase-screenshots` into `develop` (PR #10) as the baseline before the redesign. |
+| 2026-11-30 | `HkButton` built. Pressed colours for tonal (`#FFE3A6`) and danger (`#8C1D18`) were hard-coded in `hk.css` and are now tokens, added to the design first. Closing a sheet uses Secondary, not Primary. |
 | 2026-11-30 | Design tokens in Compose: light only, no dynamic colour, Material `primary` = amber text and `primaryContainer` = amber fill, Roboto Mono bundled as static files. Success darkened to `#1C7943` in `hk.css` first, for AA. |
 | 2026-11-30 | Removed natural gas as a utility. Gas means LPG cylinders only. Legacy gas descriptions map to Propane, and sample data seeds Water instead (PR: feature/remove-natural-gas-utility). |
 | 2026-11-29 | `design/prototype.html` (+ design system) is the source of truth for UI and behaviour. The spec guides scope and rules. `/advisor` is consulted for architecture, prototype/spec conflicts and high-risk steps. `/gitflow` is used for every change. |
