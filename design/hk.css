@@ -25,8 +25,8 @@
 
   /* ---- Utilities ---- */
   --elec:#B86E00;  --elec-soft:#FFF1D2;
-  --water:#0A7C96; --water-soft:#DDF3F8;
-  --gas:#C9402A;   --gas-soft:#FDE4DE;
+  --water:#0A7C96; --water-soft:#DDF3F8; --water-ink:#09728A; /* ink = small text on the soft bg (AA) */
+  --gas:#C9402A;   --gas-soft:#FDE4DE;   --gas-ink:#B93B27;
 
   /* ---- Status ---- */
   --success:#1C7943; --success-soft:#DDF3E5;
@@ -158,8 +158,8 @@
 .av{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font:500 13px var(--font);flex:none}
 .av.sm{width:28px;height:28px;border-radius:8px;font-size:11px}
 .av-amber{background:var(--primary-soft);color:var(--primary-text)}
-.av-water{background:var(--water-soft);color:var(--water)}
-.av-gas{background:var(--gas-soft);color:var(--gas)}
+.av-water{background:var(--water-soft);color:var(--water-ink)}
+.av-gas{background:var(--gas-soft);color:var(--gas-ink)}
 .av-green{background:var(--success-soft);color:var(--success)}
 .av-info{background:var(--info-soft);color:var(--info)}
 
