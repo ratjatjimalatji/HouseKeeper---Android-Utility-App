@@ -437,7 +437,7 @@ const C = [
   ['Gas','--gas','#C9402A','Icons, charts, anomaly bars.'],
   ['Gas soft','--gas-soft','#FDE4DE','Gas icon tile background.']]],
  ['Status',[
-  ['Success','--success','#1E7F47','Synced, normal, savings, healthy run-out.'],
+  ['Success','--success','#1C7943','Synced, normal, savings, healthy run-out.'],
   ['Success soft','--success-soft','#DDF3E5','Success badges and banners.'],
   ['Warning','--warning','#8F5600','Sense-check warnings, due readings.'],
   ['Warning soft','--warning-soft','#FFF1D2','Warning badges and banners.'],
@@ -459,7 +459,7 @@ document.getElementById('swatches').innerHTML=C.map(([g,list])=>`<div class="sw-
  <div class="sw"><div class="chipc" style="background:${h};color:${ink(h)};${h=='#FFFFFF'?'border-bottom:1px solid var(--line)':''}"><span>Aa</span>${h.startsWith('#')&&h!='#FFFFFF'?`<span>${ratio(h,'#FFFFFF').toFixed(1)}:1 on white</span>`:''}</div>
  <div class="meta"><b>${n}</b><button class="copy" data-copy="${h}"><code>${h}</code></button><span class="tok">var(${t})</span><p>${u}</p></div></div>`).join('')}</div></div>`).join('');
 
-const pairs=[['Text','#15191C','Surface','#FFFFFF'],['Text 2','#5C666E','Surface','#FFFFFF'],['Text 2','#5C666E','Background','#F5F6F7'],['On primary','#241800','Primary','#FFB020'],['Amber text','#8F5600','Surface','#FFFFFF'],['Amber text','#8F5600','Amber soft','#FFF1D2'],['Electricity','#B86E00','Electricity soft','#FFF1D2'],['Water','#0A7C96','Surface','#FFFFFF'],['Gas','#C9402A','Surface','#FFFFFF'],['Success','#1E7F47','Success soft','#DDF3E5'],['Danger','#B3261E','Danger soft','#F9DEDC'],['On inverse','#F1F3F4','Inverse','#1E2326'],['Primary (as text)','#FFB020','Surface','#FFFFFF'],['Text 3','#9AA3AA','Surface','#FFFFFF']];
+const pairs=[['Text','#15191C','Surface','#FFFFFF'],['Text 2','#5C666E','Surface','#FFFFFF'],['Text 2','#5C666E','Background','#F5F6F7'],['On primary','#241800','Primary','#FFB020'],['Amber text','#8F5600','Surface','#FFFFFF'],['Amber text','#8F5600','Amber soft','#FFF1D2'],['Electricity','#B86E00','Electricity soft','#FFF1D2'],['Water','#0A7C96','Surface','#FFFFFF'],['Gas','#C9402A','Surface','#FFFFFF'],['Success','#1C7943','Success soft','#DDF3E5'],['Danger','#B3261E','Danger soft','#F9DEDC'],['On inverse','#F1F3F4','Inverse','#1E2326'],['Primary (as text)','#FFB020','Surface','#FFFFFF'],['Text 3','#9AA3AA','Surface','#FFFFFF']];
 document.getElementById('contrast').innerHTML+=pairs.map(([fn,f,bn,b])=>{const r=ratio(f,b);const g=r>=7?'AAA':r>=4.5?'AA':r>=3?'AA large / icons':'Fail · decorative only';const cls=r>=4.5?'b-success':r>=3?'b-warning':'b-danger';return `<tr><td>${fn} <code>${f}</code></td><td>${bn} <code>${b}</code></td><td><span style="background:${b};color:${f};padding:4px 10px;border-radius:6px;border:1px solid var(--line);font-weight:500">3 733.4 kWh</span></td><td><code>${r.toFixed(2)}:1</code></td><td><span class="badge ${cls}">${g}</span></td></tr>`}).join('');
 
 const T=[
