@@ -31,7 +31,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | 0.4 | `HkButton` (primary, secondary, tonal, ghost, danger; default, pressed, focused, disabled, loading; S/M/L). All 8 filled M3 `Button`s replaced. Remaining `TextButton`/`OutlinedButton`/`FilledTonalButton` already match ghost/tonal and move over as their screens are rebuilt. | DS › Buttons | `ui/components/HkButton.kt` | ✅ | #14 |
 | 0.5 | Inputs: `HkTextField` + `HkReadingField` (label above, unit, leading icon, help/success/warning/error message, disabled, loading). Replaced the `OutlinedTextField`s in manual entry, the add-reading dialog and gas service details. The Settings model dropdown (→ radios, 7.4) and the dark scanner panel (→ 2.x) are left for their rows. | DS › Inputs | `ui/components/HkTextField.kt` | ✅ | #15 |
 | 0.6 | `HkChip`, `HkSegmentedControl`, `HkSwitch`, `HkRadio`, plus `HkSwitchRow`/`HkRadioRow` setting rows. Replaced the gas status chips, Reports month chips, add-reading type chips and history filter bar (chips + segmented). The Reports utility toggle stays until 4.1 (tiles). | DS › Chips, Switches | `ui/components/HkSelectionControls.kt` | ✅ | #16 |
-| 0.7 | `HkBadge` (+ `HkConfidenceBadge`, `HkSyncBadge`, `HkSeverityBadge`, `HkChangeBadge`), `HkTag` (roles, Finished, Sponsored), `HkAvatar` (initials, stable tone per member). Replaced the hand-built badges in the gas tracker, Reports and Settings. | DS › Badges | `ui/components/HkBadges.kt` | ✅ | #PR |
+| 0.7 | `HkBadge` (+ `HkConfidenceBadge`, `HkSyncBadge`, `HkSeverityBadge`, `HkChangeBadge`), `HkTag` (roles, Finished, Sponsored), `HkAvatar` (initials, stable tone per member). Replaced the hand-built badges in the gas tracker, Reports and Settings. | DS › Badges | `ui/components/HkBadges.kt` | ✅ | #17 |
 | 0.8 | Card, list row, `UtilityTile` (Home and Reports variants, selected state) | DS › Cards, Tiles | `MeterNavigationCard.kt` → `UtilityTile` | 🟡 | |
 | 0.9 | Skeletons, linear/indeterminate progress, spinner | DS › Loading | `ui/components/` | ⬜ | |
 | 0.10 | Snackbar, banners (offline, sync), alert card | DS › Snackbars | existing snackbar + new banners | 🟡 | |
@@ -177,7 +177,7 @@ Each screen above is only done when these states are built too.
 | Date | Change | PR |
 | --- | --- | --- |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
-| 2026-11-30 | 0.7 done: badges, tags, avatars. New `--water-ink`/`--gas-ink` tokens so avatar initials pass AA. | #PR |
+| 2026-11-30 | 0.7 done: badges, tags, avatars. New `--water-ink`/`--gas-ink` tokens so avatar initials pass AA. | #17 |
 | 2026-11-30 | 0.6 done: chips, segmented control, switch, radio and setting rows. 6.7 done (gas status segmented). | #16 |
 | 2026-11-30 | 0.5 done: `HkTextField`/`HkReadingField`. Found unreachable screens (`EnterToDoDetails`, `EntriesHistoryScreen`), noted on 2.7 and 2.10. | #15 |
 | 2026-11-30 | 0.4 done: `HkButton` + pressed tokens (`--primary-soft-pressed`, `--danger-pressed`); the 8 brown M3 buttons are now amber. Added 0.18 (icon button + Scan FAB). | #14 |
