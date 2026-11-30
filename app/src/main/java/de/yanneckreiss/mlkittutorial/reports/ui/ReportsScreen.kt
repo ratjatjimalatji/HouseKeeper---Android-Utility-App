@@ -1,5 +1,7 @@
 package de.yanneckreiss.mlkittutorial.reports.ui
 
+import de.yanneckreiss.mlkittutorial.ui.components.HkBadgeTone
+import de.yanneckreiss.mlkittutorial.ui.components.HkBadge
 import android.annotation.SuppressLint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -63,18 +65,11 @@ fun ReportsScreen(
                     }
                 },
                 actions = {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = uiState.selectedUtility.composeColor.copy(alpha = 0.2f)
-                    ) {
-                        Text(
-                            text = "${uiState.loggedReadingsCount} Logged",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
+                    HkBadge(
+                        text = "${uiState.loggedReadingsCount} logged",
+                        tone = HkBadgeTone.Neutral,
+                        modifier = Modifier.padding(end = 12.dp)
+                    )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface
@@ -245,18 +240,7 @@ private fun LoggedReadingReportCard(
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
-                    Surface(
-                        shape = RoundedCornerShape(4.dp),
-                        color = utilityColor.copy(alpha = 0.15f)
-                    ) {
-                        Text(
-                            text = "Logged",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = utilityColor,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
-                        )
-                    }
+                    HkBadge("Logged", HkBadgeTone.Neutral)
                 }
 
                 Text(
