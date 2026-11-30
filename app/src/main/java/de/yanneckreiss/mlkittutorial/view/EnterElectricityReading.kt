@@ -1,5 +1,8 @@
 package de.yanneckreiss.mlkittutorial.view
 
+import de.yanneckreiss.mlkittutorial.ui.components.HkTextField
+import de.yanneckreiss.mlkittutorial.ui.components.HkFieldStatus
+import de.yanneckreiss.mlkittutorial.ui.components.HkReadingField
 import de.yanneckreiss.mlkittutorial.ui.components.HkButton
 import de.yanneckreiss.mlkittutorial.ui.components.HkButtonSize
 import android.annotation.SuppressLint
@@ -90,27 +93,30 @@ fun EnterToDoDetails(
             }
 
             // Confirmed Scanned kWh TextField
-            OutlinedTextField(
+            val readingInvalid = extractedKwhValue.isNotBlank() && extractedKwhValue.toDoubleOrNull() == null
+            HkReadingField(
                 modifier = Modifier.fillMaxWidth(),
                 value = extractedKwhValue,
                 onValueChange = { extractedKwhValue = it },
-                label = { Text("Confirmed kWh Value") },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Next
-                ),
+                label = "Electricity reading",
+                unit = "kWh",
+                placeholder = "e.g. 3733.4",
+                status = if (readingInvalid) HkFieldStatus.Error else HkFieldStatus.None,
+                message = if (readingInvalid) "Numbers only, e.g. 3733.4" else null,
+                imeAction = ImeAction.Next,
                 keyboardActions = KeyboardActions(
                     onNext = { focusManager.moveFocus(FocusDirection.Next) }
                 )
             )
 
             // Optional Description TextField
-            OutlinedTextField(
+            HkTextField(
                 modifier = Modifier.fillMaxWidth(),
                 value = description,
                 onValueChange = { description = it },
-                label = { Text("Description (Optional)") },
-                minLines = 2,
+                label = "Note (optional)",
+                placeholder = "e.g. After the geyser timer change",
+                singleLine = false,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(
                     onDone = { focusManager.clearFocus() }

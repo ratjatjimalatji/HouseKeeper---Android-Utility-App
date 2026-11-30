@@ -1,5 +1,6 @@
 package de.yanneckreiss.mlkittutorial.gas.ui
 
+import de.yanneckreiss.mlkittutorial.ui.components.HkTextField
 import de.yanneckreiss.mlkittutorial.ui.components.HkButtonSize
 import de.yanneckreiss.mlkittutorial.ui.components.HkButton
 import android.annotation.SuppressLint
@@ -304,29 +305,25 @@ fun GasCylinderTrackerScreen(
                                 }
 
                                 // Supplier / Depot text field
-                                OutlinedTextField(
+                                HkTextField(
                                     value = editingCylinder.supplier,
                                     onValueChange = { gasViewModel.onSupplierChanged(it) },
-                                    label = { Text("Supplier / Brand (Optional)") },
-                                    leadingIcon = {
-                                        Icon(Icons.Outlined.Storefront, contentDescription = null)
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(12.dp),
-                                    singleLine = true
+                                    label = "Supplier (optional)",
+                                    placeholder = "e.g. Afrigas",
+                                    leadingIcon = Icons.Outlined.Storefront,
+                                    modifier = Modifier.fillMaxWidth()
                                 )
 
                                 // Notes text field
-                                OutlinedTextField(
+                                HkTextField(
                                     value = editingCylinder.notes,
                                     onValueChange = { gasViewModel.onNotesChanged(it) },
-                                    label = { Text("Notes / Location (e.g. Kitchen Stove)") },
-                                    leadingIcon = {
-                                        Icon(Icons.Outlined.EditNote, contentDescription = null)
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(12.dp),
-                                    maxLines = 2
+                                    label = "Notes (optional)",
+                                    placeholder = "e.g. Kitchen stove",
+                                    leadingIcon = Icons.Outlined.EditNote,
+                                    singleLine = false,
+                                    maxLines = 2,
+                                    modifier = Modifier.fillMaxWidth()
                                 )
                             }
                         }

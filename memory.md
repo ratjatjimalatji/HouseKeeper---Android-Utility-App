@@ -47,6 +47,7 @@ The design pages open straight from disk in a browser. There is no build step.
 - **Fonts:** Roboto = system sans. Roboto Mono is bundled as static `res/font/roboto_mono_regular.ttf` and `roboto_mono_medium.ttf` (400/500 only; Apache 2.0, see `THIRD_PARTY_NOTICES.md`). Static files avoid the experimental variable-font API in Compose BOM 2023.06. The mono `label` style is uppercase by design: callers pass `text.uppercase()`.
 - **`R` lives in `de.yanneckreiss.cameraxtutorial.R`** (the Gradle `namespace`), not the source package `de.yanneckreiss.mlkittutorial`.
 - **Buttons:** use `HkButton(text, onClick, variant, size, leadingIcon, enabled, loading, loadingText)`. Never use stock M3 `Button`: it renders brown because of the mapping above. Pick one Primary per area; Danger only behind a confirmation dialog. Loading keeps the colours and ignores taps; feedback is the pressed colour, not a ripple. State colours live in the pure function `hkButtonColors()`, which `HkButtonColorsTest` covers.
+- **Text inputs:** use `HkTextField` (label always above, never placeholder-only) or `HkReadingField` (mono 24 digits, unit on the right, decimal keypad). Show validation through `status` (None / Success / Warning / Error) plus one `message`. Warning means "looks wrong but can save" (sense checks); Error blocks saving. Don't use `OutlinedTextField`. State colours live in `hkFieldColors()`, covered by `HkFieldColorsTest`.
 - `HkTokensTest` checks exact values, WCAG contrast (4.5:1 text, 3:1 utility graphics) and the Material mapping. Keep it passing when changing tokens.
 
 ## Gas cylinder model (keep in sync with `gas/model/GasCylinder.kt`)
@@ -76,6 +77,7 @@ The design pages open straight from disk in a browser. There is no build step.
 - Kotlin, Jetpack Compose, Material 3, MVVM with `StateFlow`, Hilt, Room, CameraX, ML Kit. `minSdk 28`, `targetSdk 34`.
 - **Package** `de.yanneckreiss.mlkittutorial`, **applicationId** `de.yanneckreiss.cameraxtutorial`. Both must be renamed before the first Play Store upload (progress 9.5).
 - The app is still branded "House Check". The final name is an open decision (spec §9 Q8).
+- **Unreachable code (as of 2026-11-30):** `EnterToDoDetails` in `view/EnterElectricityReading.kt` is never called, and `EntriesHistoryScreen` (plus its `AddUtilityReadingDialog`) has no navigation path because nothing navigates to `AppRoutes.ENTRIES_HISTORY`. Changes there can't be checked on a device until they're wired up (progress 2.7, 2.10).
 - Backend features (accounts, households, sync, push, AI suggestions, supplier orders) are blocked on spec §9 Q1–Q5. Build the UI against fake repositories behind interfaces so it can be wired up later.
 
 ## Decision log
@@ -86,6 +88,7 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
 | 2026-11-26 | Merged `docs/issue-7-readme-showcase-screenshots` into `develop` (PR #10) as the baseline before the redesign. |
+| 2026-11-30 | `HkTextField`/`HkReadingField` built. Warning borders use electricity amber, but warning text uses the darker `warning` token, because `elec` is only 3.99:1 on white. |
 | 2026-11-30 | `HkButton` built. Pressed colours for tonal (`#FFE3A6`) and danger (`#8C1D18`) were hard-coded in `hk.css` and are now tokens, added to the design first. Closing a sheet uses Secondary, not Primary. |
 | 2026-11-30 | Design tokens in Compose: light only, no dynamic colour, Material `primary` = amber text and `primaryContainer` = amber fill, Roboto Mono bundled as static files. Success darkened to `#1C7943` in `hk.css` first, for AA. |
 | 2026-11-30 | Removed natural gas as a utility. Gas means LPG cylinders only. Legacy gas descriptions map to Propane, and sample data seeds Water instead (PR: feature/remove-natural-gas-utility). |
