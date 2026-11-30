@@ -84,14 +84,6 @@ object AnomalyDetector {
                     severity = AnomalySeverity.WARNING
                 )
             }
-            UtilityType.GAS -> {
-                AnomalyDetails(
-                    title = "Unusual Gas Consumption (+${spikePct}%)",
-                    message = "Natural gas usage measured ${value} m³ vs baseline ${((mean * 10).roundToInt() / 10.0)} m³. Accelerated burn rate detected.",
-                    actionableAdvice = "Verify stove burners and gas water heater thermostat settings.",
-                    severity = AnomalySeverity.WARNING
-                )
-            }
             UtilityType.PROPANE -> {
                 AnomalyDetails(
                     title = "Unusual Propane Gas Depletion (+${spikePct}%)",

@@ -42,7 +42,7 @@ data class MonthlyProjection(
 )
 
 data class ReportsUiState(
-    val selectedUtility: UtilityType = UtilityType.GAS,
+    val selectedUtility: UtilityType = UtilityType.PROPANE,
     val selectedMonth: MonthOption = MonthOption("2026-10", "October 2026", 2026, 10, true),
     val availableMonths: List<MonthOption> = emptyList(),
     val weeklyProjection: WeeklyProjection = WeeklyProjection(0.0, 0.0, 0.0, TrendDirection.STABLE),

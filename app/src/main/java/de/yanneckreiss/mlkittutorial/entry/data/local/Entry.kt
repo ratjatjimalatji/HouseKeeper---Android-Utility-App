@@ -44,7 +44,7 @@ data class Entry(
         }
 
     /**
-     * Infers utility type (Electricity, Water, or Gas) from description tags or keywords,
+     * Infers utility type (Electricity, Water, or Propane/LPG) from description tags or keywords,
      * defaulting to Electricity if unspecified.
      */
     val detectedUtilityType: UtilityType

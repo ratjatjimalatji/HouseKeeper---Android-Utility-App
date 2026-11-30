@@ -167,7 +167,6 @@ class TrendsProjectionEngine @Inject constructor() {
     private fun getDefaultDailyRate(utilityType: UtilityType): Double {
         return when (utilityType) {
             UtilityType.ELECTRICITY -> 14.5 // kWh/day
-            UtilityType.GAS -> 2.8 // m³/day
             UtilityType.PROPANE -> 0.6 // kg/day
             UtilityType.WATER -> 220.0 // L/day
         }

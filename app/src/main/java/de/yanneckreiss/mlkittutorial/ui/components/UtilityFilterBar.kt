@@ -62,7 +62,6 @@ fun UtilityFilterBar(
                 val icon = when (type) {
                     UtilityType.ELECTRICITY -> Icons.Default.FlashOn
                     UtilityType.WATER -> Icons.Default.WaterDrop
-                    UtilityType.GAS -> Icons.Default.LocalFireDepartment
                     UtilityType.PROPANE -> Icons.Default.LocalFireDepartment
                 }
                 FilterChip(

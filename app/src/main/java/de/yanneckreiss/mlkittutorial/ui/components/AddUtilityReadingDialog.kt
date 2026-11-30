@@ -1,5 +1,6 @@
 package de.yanneckreiss.mlkittutorial.ui.components
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -16,6 +17,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+@SuppressLint("ComposeParameterOrder")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddUtilityReadingDialog(
@@ -78,7 +80,6 @@ fun AddUtilityReadingDialog(
                             when (selectedType) {
                                 UtilityType.ELECTRICITY -> "e.g. 15.4 kWh"
                                 UtilityType.WATER -> "e.g. 310.0 L"
-                                UtilityType.GAS -> "e.g. 2.5 m³"
                                 UtilityType.PROPANE -> "e.g. 1.2 kg"
                             }
                         )

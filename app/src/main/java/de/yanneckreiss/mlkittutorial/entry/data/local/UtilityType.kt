@@ -9,13 +9,6 @@ enum class UtilityType(
     val defaultUnit: String,
     val colorHex: Long
 ) {
-    GAS(
-        id = "GAS",
-        displayName = "Natural Gas",
-        emoji = "🔥",
-        defaultUnit = "m³",
-        colorHex = 0xFFE64A19 // Warm Flame Orange
-    ),
     ELECTRICITY(
         id = "ELECTRICITY",
         displayName = "Electricity",
@@ -46,8 +39,11 @@ enum class UtilityType(
             val v = value?.lowercase()?.trim() ?: return ELECTRICITY
             return when {
                 v.contains("propane") || v.contains("lpg") || v.contains("cylinder") || v.contains("kg") || v.contains("♨") -> PROPANE
-                v.contains("gas") || v.contains("natural") || v.contains("m3") || v.contains("m³") || v.contains("🔥") -> GAS
-                v.contains("water") || v.contains("aqua") || v.contains("liter") || v.contains("litre") || v.contains("💧") -> WATER
+                // Natural gas was removed; legacy "gas"/"natural"/"🔥" entries are treated as LPG so they
+                // never fall through to ELECTRICITY and distort electricity reports.
+                v.contains("gas") || v.contains("natural") || v.contains("🔥") -> PROPANE
+                v.contains("water") || v.contains("aqua") || v.contains("liter") || v.contains("litre") ||
+                    v.contains("m3") || v.contains("m³") || v.contains("💧") -> WATER
                 else -> ELECTRICITY
             }
         }

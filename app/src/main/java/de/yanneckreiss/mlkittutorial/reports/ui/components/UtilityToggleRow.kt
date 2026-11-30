@@ -21,7 +21,7 @@ fun UtilityToggleRow(
     modifier: Modifier = Modifier
 ) {
     val reportUtilities = listOf(
-        UtilityType.GAS,
+        UtilityType.WATER,
         UtilityType.ELECTRICITY,
         UtilityType.PROPANE
     )
