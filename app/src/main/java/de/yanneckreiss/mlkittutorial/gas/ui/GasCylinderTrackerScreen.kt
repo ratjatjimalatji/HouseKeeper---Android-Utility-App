@@ -1,5 +1,7 @@
 package de.yanneckreiss.mlkittutorial.gas.ui
 
+import de.yanneckreiss.mlkittutorial.ui.components.HkEmpty
+import de.yanneckreiss.mlkittutorial.ui.components.HkCard
 import de.yanneckreiss.mlkittutorial.ui.components.showHkSnackbar
 import de.yanneckreiss.mlkittutorial.ui.components.HkSnackbarTone
 import de.yanneckreiss.mlkittutorial.ui.components.HkSnackbarHost
@@ -366,23 +368,13 @@ fun GasCylinderTrackerScreen(
 
             if (cylinderHistory.isEmpty()) {
                 item {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(24.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "No cylinder exchanges logged yet.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                    // The save button just above is the action, so no button here.
+                    HkCard(contentPadding = PaddingValues(0.dp)) {
+                        HkEmpty(
+                            icon = Icons.Default.PropaneTank,
+                            title = "No cylinders saved yet",
+                            message = "Save the cylinder you're using now and we'll estimate when it will run out."
+                        )
                     }
                 }
             } else {
