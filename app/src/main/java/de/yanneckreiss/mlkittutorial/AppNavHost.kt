@@ -1,5 +1,16 @@
 package de.yanneckreiss.mlkittutorial
 
+import de.yanneckreiss.mlkittutorial.ui.theme.HkTheme
+import de.yanneckreiss.mlkittutorial.ui.components.HkTab
+import de.yanneckreiss.mlkittutorial.ui.components.HkNavBar
+import de.yanneckreiss.mlkittutorial.household.ui.HouseholdScreen
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.padding
 import android.annotation.SuppressLint
 import android.os.Build
 import androidx.annotation.RequiresApi
@@ -23,6 +34,31 @@ object AppRoutes {
     const val ENTRIES_HISTORY = "entries_history"
     const val REPORTS = "reports"
     const val SETTINGS = "settings"
+    const val HOUSEHOLD = "household"
+}
+
+/** Routes that are bottom-nav tabs; only these show the nav bar. */
+private val TabRoutes = mapOf(
+    AppRoutes.METER_SELECTION to HkTab.Home,
+    AppRoutes.REPORTS to HkTab.Reports,
+    AppRoutes.HOUSEHOLD to HkTab.Household,
+    AppRoutes.SETTINGS to HkTab.Settings,
+)
+
+private fun HkTab.route(): String = when (this) {
+    HkTab.Home -> AppRoutes.METER_SELECTION
+    HkTab.Reports -> AppRoutes.REPORTS
+    HkTab.Household -> AppRoutes.HOUSEHOLD
+    HkTab.Settings -> AppRoutes.SETTINGS
+}
+
+/** Switch tabs the standard way: one copy of each tab, each tab keeps its own state. */
+private fun NavHostController.navigateToTab(tab: HkTab) {
+    navigate(tab.route()) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
 }
 
 @SuppressLint("ComposeViewModelInjection")
@@ -30,9 +66,26 @@ object AppRoutes {
 @Composable
 fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
     val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentTab = TabRoutes[backStackEntry?.destination?.route]
+
+    Scaffold(
+        containerColor = HkTheme.colors.bg,
+        bottomBar = {
+            if (currentTab != null) {
+                HkNavBar(
+                    selected = currentTab,
+                    onSelect = { navController.navigateToTab(it) },
+                    // Scan opens the electricity scanner; it has a utility switch (prototype #scanE).
+                    onScan = { navController.navigate(AppRoutes.ELECTRICITY_CAMERA) }
+                )
+            }
+        }
+    ) { innerPadding ->
     NavHost(
         navController = navController,
-        startDestination = AppRoutes.METER_SELECTION
+        startDestination = AppRoutes.METER_SELECTION,
+        modifier = Modifier.padding(innerPadding)
     ) {
         // Selection Screen (Home Dashboard)
         composable(AppRoutes.METER_SELECTION) {
@@ -47,13 +100,10 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
                     navController.navigate(AppRoutes.GAS_METER)
                 },
                 onNavigateToHistory = {
-                    navController.navigate(AppRoutes.REPORTS)
-                },
-                onNavigateToSettings = {
-                    navController.navigate(AppRoutes.SETTINGS)
+                    navController.navigateToTab(HkTab.Reports)
                 },
                 onQuickLog = {
-                    navController.navigate(AppRoutes.REPORTS)
+                    navController.navigateToTab(HkTab.Reports)
                 }
             )
         }
@@ -86,7 +136,7 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
         // Utility Reports & Trends Screen
         composable(AppRoutes.REPORTS) {
             ReportsScreen(
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = null,
                 onLogReading = { navController.navigate(it.logRoute()) }
             )
         }
@@ -101,9 +151,15 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
         // Settings & OCR Model Downloader Screen
         composable(AppRoutes.SETTINGS) {
             SettingsScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = null
             )
         }
+
+        // Household tab: placeholder until accounts and households exist (progress 5.x)
+        composable(AppRoutes.HOUSEHOLD) {
+            HouseholdScreen()
+        }
+    }
     }
 }
 
