@@ -1,5 +1,6 @@
 package de.yanneckreiss.mlkittutorial.settings.ui
 
+import de.yanneckreiss.mlkittutorial.ui.components.HkIconButton
 import de.yanneckreiss.mlkittutorial.ui.components.HkBadgeTone
 import de.yanneckreiss.mlkittutorial.ui.components.HkBadge
 import de.yanneckreiss.mlkittutorial.ui.components.HkProgressBar
@@ -67,9 +68,7 @@ fun SettingsScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Back")
-                    }
+                    HkIconButton(Icons.Default.ArrowBack, "Back", onNavigateBack, bare = true)
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface

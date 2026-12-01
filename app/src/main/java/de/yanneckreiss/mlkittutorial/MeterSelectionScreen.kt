@@ -1,5 +1,6 @@
 package de.yanneckreiss.mlkittutorial
 
+import de.yanneckreiss.mlkittutorial.ui.components.HkIconButton
 import de.yanneckreiss.mlkittutorial.ui.components.HkIconTone
 import androidx.compose.material.icons.filled.PropaneTank
 
@@ -57,13 +58,11 @@ fun MeterSelectionScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = onNavigateToSettings) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = "OCR & App Settings",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    HkIconButton(
+                        icon = Icons.Default.Settings,
+                        contentDescription = "Settings",
+                        onClick = onNavigateToSettings
+                    )
                 },
                 modifier = Modifier.padding(bottom = 4.dp)
             )

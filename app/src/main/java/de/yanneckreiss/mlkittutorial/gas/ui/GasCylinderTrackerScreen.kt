@@ -1,5 +1,7 @@
 package de.yanneckreiss.mlkittutorial.gas.ui
 
+import de.yanneckreiss.mlkittutorial.ui.theme.HkTheme
+import de.yanneckreiss.mlkittutorial.ui.components.HkIconButton
 import de.yanneckreiss.mlkittutorial.ui.components.HkEmpty
 import de.yanneckreiss.mlkittutorial.ui.components.HkCard
 import de.yanneckreiss.mlkittutorial.ui.components.showHkSnackbar
@@ -105,29 +107,12 @@ fun GasCylinderTrackerScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back to Home"
-                        )
-                    }
+                    HkIconButton(Icons.Default.ArrowBack, "Back", onNavigateBack, bare = true)
                 },
                 actions = {
                     // + New Cylinder Action Button
-                    IconButton(onClick = { gasViewModel.resetToNewCylinder() }) {
-                        Icon(
-                            imageVector = Icons.Default.AddCircleOutline,
-                            contentDescription = "Log New Cylinder",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    IconButton(onClick = { gasViewModel.onCycleColor() }) {
-                        Icon(
-                            imageVector = Icons.Outlined.Palette,
-                            contentDescription = "Cycle Cylinder Color",
-                            tint = MaterialTheme.colorScheme.secondary
-                        )
-                    }
+                    HkIconButton(Icons.Default.AddCircleOutline, "New cylinder", { gasViewModel.resetToNewCylinder() })
+                    HkIconButton(Icons.Outlined.Palette, "Next cylinder colour", { gasViewModel.onCycleColor() })
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface
@@ -228,15 +213,12 @@ fun GasCylinderTrackerScreen(
                                 )
                             }
 
-                            IconButton(
-                                onClick = { showServiceDetails = !showServiceDetails }
-                            ) {
-                                Icon(
-                                    imageVector = if (showServiceDetails) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                                    contentDescription = "Toggle Details",
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
+                            HkIconButton(
+                                icon = if (showServiceDetails) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                contentDescription = if (showServiceDetails) "Hide service details" else "Show service details",
+                                onClick = { showServiceDetails = !showServiceDetails },
+                                bare = true
+                            )
                         }
 
                         // Animated Visibility for opening/closing Service Dates & Details
@@ -564,7 +546,9 @@ private fun CylinderHeroVisualCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                IconButton(
+                HkIconButton(
+                    icon = Icons.Default.NavigateBefore,
+                    contentDescription = "Previous cylinder",
                     onClick = {
                         if (pagerState.currentPage > 0) {
                             coroutineScope.launch {
@@ -573,16 +557,8 @@ private fun CylinderHeroVisualCard(
                         }
                     },
                     enabled = pagerState.currentPage > 0,
-                    modifier = Modifier
-                        .padding(start = 2.dp)
-                        .size(32.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.NavigateBefore,
-                        contentDescription = "Previous Cylinder",
-                        tint = if (pagerState.currentPage > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-                    )
-                }
+                    bare = true
+                )
 
                 HorizontalPager(
                     state = pagerState,
@@ -620,7 +596,9 @@ private fun CylinderHeroVisualCard(
                     }
                 }
 
-                IconButton(
+                HkIconButton(
+                    icon = Icons.Default.NavigateNext,
+                    contentDescription = "Next cylinder",
                     onClick = {
                         if (pagerState.currentPage < totalPages - 1) {
                             coroutineScope.launch {
@@ -629,16 +607,8 @@ private fun CylinderHeroVisualCard(
                         }
                     },
                     enabled = pagerState.currentPage < totalPages - 1,
-                    modifier = Modifier
-                        .padding(end = 2.dp)
-                        .size(32.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.NavigateNext,
-                        contentDescription = "Next Cylinder",
-                        tint = if (pagerState.currentPage < totalPages - 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-                    )
-                }
+                    bare = true
+                )
             }
 
             // Quick Spec Badges
@@ -1061,21 +1031,19 @@ private fun CylinderHistoryItemCard(
 
             // Action Buttons
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                IconButton(onClick = { onSelectForEditing(cylinder) }) {
-                    Icon(
-                        imageVector = if (isFocusedForEditing) Icons.Default.Edit else Icons.Outlined.Edit,
-                        contentDescription = "Edit Cylinder",
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-
-                IconButton(onClick = onDelete) {
-                    Icon(
-                        imageVector = Icons.Outlined.Delete,
-                        contentDescription = "Delete Cylinder Log",
-                        tint = MaterialTheme.colorScheme.error
-                    )
-                }
+                HkIconButton(
+                    icon = if (isFocusedForEditing) Icons.Default.Edit else Icons.Outlined.Edit,
+                    contentDescription = "Edit ${cylinder.sizeKg} kg cylinder",
+                    onClick = { onSelectForEditing(cylinder) },
+                    bare = true,
+                    tint = if (isFocusedForEditing) HkTheme.colors.primaryText else null
+                )
+                HkIconButton(
+                    icon = Icons.Outlined.Delete,
+                    contentDescription = "Delete ${cylinder.sizeKg} kg cylinder log",
+                    onClick = onDelete,
+                    bare = true
+                )
             }
         }
     }
