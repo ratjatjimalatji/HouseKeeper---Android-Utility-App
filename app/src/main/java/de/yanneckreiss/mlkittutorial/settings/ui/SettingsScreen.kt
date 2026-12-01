@@ -2,6 +2,8 @@ package de.yanneckreiss.mlkittutorial.settings.ui
 
 import de.yanneckreiss.mlkittutorial.ui.components.HkBadgeTone
 import de.yanneckreiss.mlkittutorial.ui.components.HkBadge
+import de.yanneckreiss.mlkittutorial.ui.components.HkProgressBar
+import de.yanneckreiss.mlkittutorial.ui.theme.HkTheme
 import de.yanneckreiss.mlkittutorial.ui.components.HkTagStyle
 import de.yanneckreiss.mlkittutorial.ui.components.HkTag
 import de.yanneckreiss.mlkittutorial.ui.components.HkButtonSize
@@ -334,22 +336,17 @@ private fun OcrModelItemCard(
                     }
 
                     is ModelDownloadStatus.Downloading -> {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        // design-system.html › Radios: caption "Downloading… 62%" over a 4 dp bar.
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            LinearProgressIndicator(
-                                progress = status.progressPercentage / 100f,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(6.dp)
-                            )
                             Text(
-                                text = "${status.progressPercentage}%",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold
+                                text = "Downloading… ${status.progressPercentage}%",
+                                style = HkTheme.type.caption,
+                                color = HkTheme.colors.text2
                             )
+                            HkProgressBar(progress = status.progressPercentage / 100f)
                         }
                     }
 
