@@ -1,5 +1,8 @@
 package de.yanneckreiss.mlkittutorial.gas.ui
 
+import de.yanneckreiss.mlkittutorial.ui.components.showHkSnackbar
+import de.yanneckreiss.mlkittutorial.ui.components.HkSnackbarTone
+import de.yanneckreiss.mlkittutorial.ui.components.HkSnackbarHost
 import de.yanneckreiss.mlkittutorial.ui.components.HkTag
 import de.yanneckreiss.mlkittutorial.ui.components.HkBadgeTone
 import de.yanneckreiss.mlkittutorial.ui.components.HkBadge
@@ -83,7 +86,7 @@ fun GasCylinderTrackerScreen(
     val isEditingSaved = allSavedCylinders.any { it.id == editingCylinder.id }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { HkSnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -168,11 +171,12 @@ fun GasCylinderTrackerScreen(
                     onSaveCylinder = {
                         gasViewModel.saveActiveCylinder()
                         coroutineScope.launch {
-                            val actionMsg = if (isEditingSaved) "Updated ${editingCylinder.sizeKg} kg cylinder details!" else "Logged new ${editingCylinder.sizeKg} kg cylinder!"
-                            val result = snackbarHostState.showSnackbar(
+                            val actionMsg = if (isEditingSaved) "Updated ${editingCylinder.sizeKg} kg cylinder" else "Logged new ${editingCylinder.sizeKg} kg cylinder"
+                            val result = snackbarHostState.showHkSnackbar(
                                 message = actionMsg,
                                 actionLabel = "UNDO",
-                                duration = SnackbarDuration.Short
+                                icon = Icons.Default.CheckCircle,
+                                tone = HkSnackbarTone.Success,
                             )
                             if (result == SnackbarResult.ActionPerformed) {
                                 gasViewModel.undoLastOperation()
@@ -395,10 +399,10 @@ fun GasCylinderTrackerScreen(
                             val deletedKg = cylinder.sizeKg
                             gasViewModel.deleteCylinder(cylinder.id)
                             coroutineScope.launch {
-                                val result = snackbarHostState.showSnackbar(
-                                    message = "Deleted cylinder log (${deletedKg} kg)!",
+                                val result = snackbarHostState.showHkSnackbar(
+                                    message = "Deleted $deletedKg kg cylinder log",
                                     actionLabel = "UNDO",
-                                    duration = SnackbarDuration.Short
+                                    icon = Icons.Default.Delete,
                                 )
                                 if (result == SnackbarResult.ActionPerformed) {
                                     gasViewModel.undoLastOperation()

@@ -1,5 +1,7 @@
 package de.yanneckreiss.mlkittutorial.view
 
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.CheckCircle
 import de.yanneckreiss.mlkittutorial.ui.components.HkButton
 import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.*
@@ -61,7 +63,7 @@ fun EntriesHistoryScreen(
     val coroutineScope = rememberCoroutineScope()
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { HkSnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -217,10 +219,10 @@ fun EntriesHistoryScreen(
                                     val utilityLabel = entryToDelete.detectedUtilityType.displayName
                                     viewModel.deleteEntry(entryToDelete)
                                     coroutineScope.launch {
-                                        val result = snackbarHostState.showSnackbar(
-                                            message = "Deleted $utilityLabel reading!",
+                                        val result = snackbarHostState.showHkSnackbar(
+                                            message = "$utilityLabel reading deleted",
                                             actionLabel = "UNDO",
-                                            duration = SnackbarDuration.Short
+                                            icon = Icons.Default.Delete,
                                         )
                                         if (result == SnackbarResult.ActionPerformed) {
                                             viewModel.undoLastAction()
@@ -250,10 +252,11 @@ fun EntriesHistoryScreen(
                 onConfirm = { type, reading, desc, temp, score ->
                     viewModel.addManualReading(type, reading, desc, temp, score)
                     coroutineScope.launch {
-                        val result = snackbarHostState.showSnackbar(
-                            message = "Logged ${type.displayName} reading (${reading} ${type.defaultUnit})!",
+                        val result = snackbarHostState.showHkSnackbar(
+                            message = "Reading saved · $reading ${type.defaultUnit}",
                             actionLabel = "UNDO",
-                            duration = SnackbarDuration.Short
+                            icon = Icons.Default.CheckCircle,
+                            tone = HkSnackbarTone.Success,
                         )
                         if (result == SnackbarResult.ActionPerformed) {
                             viewModel.undoLastAction()
