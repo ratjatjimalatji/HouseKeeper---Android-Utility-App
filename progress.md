@@ -34,7 +34,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | 0.7 | `HkBadge` (+ `HkConfidenceBadge`, `HkSyncBadge`, `HkSeverityBadge`, `HkChangeBadge`), `HkTag` (roles, Finished, Sponsored), `HkAvatar` (initials, stable tone per member). Replaced the hand-built badges in the gas tracker, Reports and Settings. | DS › Badges | `ui/components/HkBadges.kt` | ✅ | #17 |
 | 0.8 | `HkCard` (flush/pressable), `HkListRow` + `HkListValue` + `HkChevron`, `HkIconBadge` (utility/status tones), `HkUtilityTile` (Home: last logged, due, not tracked, disabled; Reports: `selected` + mono value). Home's `MeterNavigationCard` is rebuilt on `HkCard`. The tiles are adopted by 1.1 and 4.1. | DS › Cards, Tiles | `ui/components/HkCards.kt` | ✅ | #18 |
 | 0.9 | `HkProgressBar` (determinate / indeterminate), `HkSpinner` (S16, L28; now inside `HkButton` and `HkTextField`), `Modifier.hkSkeleton()` + `HkSkeleton`, `HkSkeletonText`, `HkSkeletonListRow`, `HkSkeletonTile`. Settings model download uses `HkProgressBar` with a "Downloading… 62%" caption. Chart and hero skeletons come with 0.14 / 3.x. | DS › Loading & skeletons | `ui/components/HkLoading.kt` | ✅ | #19 |
-| 0.10 | Snackbar, banners (offline, sync), alert card | DS › Snackbars | existing snackbar + new banners | 🟡 | |
+| 0.10 | `HkSnackbarHost` + `showHkSnackbar` (icon, tone, 6 s with an action / 4 s without), `HkBanner` (offline, info, warning, danger, success; optional Retry link), `HkAlertCard` (dashed amber, label/meta/title/actions). Scanner, gas tracker and history snackbars moved over with the prototype's copy. `AnomalyAlertBanner` not restyled yet: anomalies become notifications (7.1), and its only screen is unreachable (2.10). | DS › Snackbars, banners, alerts | `ui/components/HkFeedback.kt` | ✅ | #20 |
 | 0.11 | Bottom sheet and destructive dialog | DS › Sheets | `ui/components/` | ⬜ | |
 | 0.12 | `HkEmpty` empty-state component | DS › Empty states | `ui/components/` | ⬜ | |
 | 0.13 | Bottom nav (4 tabs + raised amber Scan button) and app bar with household switcher | DS › Navigation | `AppNavHost.kt`, `ui/MainScreen.kt` | ⬜ | |
@@ -177,6 +177,7 @@ Each screen above is only done when these states are built too.
 | Date | Change | PR |
 | --- | --- | --- |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
+| 2026-12-01 | 0.10 done: snackbars, banners, alert card. All app snackbars use `HkSnackbarHost`. | #20 |
 | 2026-12-01 | 0.9 done: progress bar, spinner, skeletons. Button/field spinners and the Settings download bar use them. | #19 |
 | 2026-11-30 | 0.8 done: cards, list rows, icon badges, utility tile. Home cards restyled. | #18 |
 | 2026-11-30 | 0.7 done: badges, tags, avatars. New `--water-ink`/`--gas-ink` tokens so avatar initials pass AA. | #17 |

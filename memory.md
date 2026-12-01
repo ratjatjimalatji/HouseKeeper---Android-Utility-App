@@ -71,6 +71,13 @@ The design pages open straight from disk in a browser. There is no build step.
   - Skeleton blocks are hidden from TalkBack; give the containing block one `contentDescription` ("Loading readings").
   - All loading animations stop when the system animator scale is 0 ("Remove animations").
   - The shimmer highlight `#F8F9FA` was hard-coded in `hk.css`; it's now the `--sk-highlight` / `skeletonHighlight` token (same value).
+- **Feedback (`HkFeedback.kt`):**
+  - Snackbars confirm what the user just did: `snackbarHost = { HkSnackbarHost(state) }`, then `state.showHkSnackbar(message, actionLabel = "UNDO", icon, tone)`. Don't use M3 `SnackbarHost`/`showSnackbar`.
+  - The host times snackbars (6 s with an action, 4 s without, longer when TalkBack asks), so `HkSnackbarVisuals` is always `Indefinite`.
+  - Copy follows the prototype: "Reading saved · 3 733.4 kWh", "Logged new 9 kg cylinder", "Deleted 9 kg cylinder log". No exclamation marks.
+  - Banners (`HkBanner`) describe state and stay until it changes (offline, syncing, synced, failed + Retry). Alert cards (`HkAlertCard`) ask the household to act.
+  - The alert label uses `warning`, not `elec` as drawn: `elec` text on `elecSoft` is under 4.5:1.
+  - Snackbar icon colours `#6FD49A` / `#F2B8B5` were hard-coded in the design system; they're now `--success-on-inverse` / `--danger-on-inverse` (same values).
 - `HkTokensTest` checks exact values, WCAG contrast (4.5:1 text, 3:1 utility graphics) and the Material mapping. Keep it passing when changing tokens.
 
 ## Gas cylinder model (keep in sync with `gas/model/GasCylinder.kt`)
@@ -111,6 +118,7 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
 | 2026-11-26 | Merged `docs/issue-7-readme-showcase-screenshots` into `develop` (PR #10) as the baseline before the redesign. |
+| 2026-12-01 | Feedback components built. Snackbars are timed by `HkSnackbarHost` (4 s / 6 s per the design) instead of M3's durations; the alert-card label uses `warning` for contrast. |
 | 2026-12-01 | Loading components built. Skeletons, spinners and bars stop animating when animations are off. The Settings download bar keeps a % caption because the amber bar is below 3:1 on its track. |
 | 2026-11-30 | Cards built. Home keeps its list-style cards (now `HkCard`) until the tile-based Home (1.1). Reports tiles wait for per-utility month-end values (4.1). |
 | 2026-11-30 | Badges built. Water and gas avatar initials failed AA (4.21, 4.08), so new ink tokens were added to the design first. A stable trend now shows a neutral badge instead of green. Long change labels are split into badge + caption. |
