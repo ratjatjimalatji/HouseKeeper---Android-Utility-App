@@ -37,7 +37,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | 0.10 | `HkSnackbarHost` + `showHkSnackbar` (icon, tone, 6 s with an action / 4 s without), `HkBanner` (offline, info, warning, danger, success; optional Retry link), `HkAlertCard` (dashed amber, label/meta/title/actions). Scanner, gas tracker and history snackbars moved over with the prototype's copy. `AnomalyAlertBanner` not restyled yet: anomalies become notifications (7.1), and its only screen is unreachable (2.10). | DS › Snackbars, banners, alerts | `ui/components/HkFeedback.kt` | ✅ | #20 |
 | 0.11 | `HkBottomSheet` (bg surface, 24 dp corners, grab handle, scrim token, optional title/subtitle) and `HkConfirmDialog` (Ghost Cancel + Danger action named after what it does; loading locks the dialog). History's "Clear all records" now asks first; `WeatherScoreBottomSheet` uses `HkBottomSheet`. Both live on the unreachable history screen (2.10), so they're checked by build/tests only. `AddUtilityReadingDialog` is a form, so it should become a sheet with 2.10. | DS › Sheets & dialogs | `ui/components/HkOverlays.kt` | ✅ | #21 |
 | 0.12 | `HkEmpty(icon, title, message, art Neutral/Amber, action)` (72 dp art, 16 sp title, 13 sp message ≤ 260 dp, one optional button). Adopted: Reports month with no readings ("Log a reading" opens that utility's scanner / gas tracker), gas history, history (first run + no filter matches). | DS › Empty states | `ui/components/HkEmpty.kt` | ✅ | #22 |
-| 0.13 | Bottom nav (4 tabs + raised amber Scan button) and app bar with household switcher | DS › Navigation | `AppNavHost.kt`, `ui/MainScreen.kt` | ⬜ | |
+| 0.13 | `HkNavBar` (Home, Reports, Scan, Household, Settings; active tab Amber Text + filled icon) shown only on tab routes, with standard tab navigation (save/restore state). Scan opens the electricity scanner. Reports and Settings are tabs now (no back arrow); Home's gear is gone. Household is a placeholder (`HouseholdScreen`, `HkEmpty`) until 5.x. `HkAppBar` (plain title, optional back, actions) built and used on Household. The household switcher stays ⛔ (1.6). | DS › App bar & nav bar | `ui/components/HkNavigation.kt`, `AppNavHost.kt` | ✅ | #24 |
 | 0.14 | Bar chart for daily usage (normal, anomaly, projected, selected, average line) | DS › Charts | replaces `ReportsLineGraph.kt` | ⬜ | |
 | 0.15 | Stat grid (value + change or confidence) | DS › Charts | `ReportsProjectionCards.kt` | 🟡 | |
 | 0.16 | Utility types match the design: Electricity, Water, Gas = LPG only (natural gas removed; legacy entries map to Propane) | Prototype tiles | `UtilityType.kt` + all `when` branches | ✅ | #12 |
@@ -177,6 +177,7 @@ Each screen above is only done when these states are built too.
 | Date | Change | PR |
 | --- | --- | --- |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
+| 2026-12-01 | 0.13 done: bottom nav with Scan FAB; Household placeholder tab (user's choice). | #24 |
 | 2026-12-01 | 0.18 done: icon button and Scan FAB; app-bar and row icon buttons converted. | #23 |
 | 2026-12-01 | 0.12 done: `HkEmpty`; Reports, gas and history empty states. Found Reports projecting numbers for months with no readings (8.2). | #22 |
 | 2026-12-01 | 0.11 done: bottom sheet and destructive confirm dialog; clear-all asks first. | #21 |
