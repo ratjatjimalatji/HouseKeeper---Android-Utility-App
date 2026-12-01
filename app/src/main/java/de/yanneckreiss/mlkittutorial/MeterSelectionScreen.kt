@@ -1,6 +1,5 @@
 package de.yanneckreiss.mlkittutorial
 
-import de.yanneckreiss.mlkittutorial.ui.components.HkIconButton
 import de.yanneckreiss.mlkittutorial.ui.components.HkIconTone
 import androidx.compose.material.icons.filled.PropaneTank
 
@@ -32,7 +31,6 @@ fun MeterSelectionScreen(
     onNavigateToWater: () -> Unit,
     onNavigateToGas: () -> Unit,
     onNavigateToHistory: () -> Unit,
-    onNavigateToSettings: () -> Unit = {},
     onQuickLog: () -> Unit
 ) {
     Surface(
@@ -56,13 +54,6 @@ fun MeterSelectionScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                },
-                actions = {
-                    HkIconButton(
-                        icon = Icons.Default.Settings,
-                        contentDescription = "Settings",
-                        onClick = onNavigateToSettings
-                    )
                 },
                 modifier = Modifier.padding(bottom = 4.dp)
             )

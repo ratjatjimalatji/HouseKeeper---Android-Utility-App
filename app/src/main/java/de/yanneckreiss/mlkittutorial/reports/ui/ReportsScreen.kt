@@ -42,7 +42,7 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReportsScreen(
-    onNavigateBack: () -> Unit,
+    onNavigateBack: (() -> Unit)?,
     onLogReading: (UtilityType) -> Unit = {},
     viewModel: ReportsViewModel = hiltViewModel()
 ) {
@@ -65,7 +65,8 @@ fun ReportsScreen(
                     }
                 },
                 navigationIcon = {
-                    HkIconButton(Icons.Default.ArrowBack, "Back", onNavigateBack, bare = true)
+                    // Null when shown as a bottom-nav tab, which has no back arrow.
+                    onNavigateBack?.let { HkIconButton(Icons.Default.ArrowBack, "Back", it, bare = true) }
                 },
                 actions = {
                     HkBadge(

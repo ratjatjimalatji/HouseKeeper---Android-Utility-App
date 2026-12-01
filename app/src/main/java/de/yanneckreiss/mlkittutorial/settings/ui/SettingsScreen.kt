@@ -41,7 +41,7 @@ import de.yanneckreiss.mlkittutorial.settings.viewmodel.SettingsViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    onNavigateBack: () -> Unit,
+    onNavigateBack: (() -> Unit)?,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val selectedModel by viewModel.selectedModel.collectAsStateWithLifecycle()
@@ -68,7 +68,8 @@ fun SettingsScreen(
                     }
                 },
                 navigationIcon = {
-                    HkIconButton(Icons.Default.ArrowBack, "Back", onNavigateBack, bare = true)
+                    // Null when shown as a bottom-nav tab, which has no back arrow.
+                    onNavigateBack?.let { HkIconButton(Icons.Default.ArrowBack, "Back", it, bare = true) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface

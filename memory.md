@@ -95,6 +95,13 @@ The design pages open straight from disk in a browser. There is no build step.
   - Descriptions are short and specific ("Back", "Delete 9 kg cylinder log").
   - `HkScanFab` is the only amber-filled element besides primary buttons. It belongs in the centre of the nav bar (0.13), disabled for viewers.
   - Focus rings come from `Modifier.hkFocusRing(focused, tokens.focus, radius)`; reuse it for any new pressable control.
+- **Navigation (`HkNavigation.kt`, `AppNavHost.kt`):**
+  - Tabs are Home (`METER_SELECTION`), Reports, Household and Settings, with `HkScanFab` in the middle. The bar shows only on those four routes (`TabRoutes`); scanner, gas tracker and other inner screens hide it.
+  - Switch tabs with `navController.navigateToTab(tab)` (pop to start with saveState, launchSingleTop, restoreState). Never `navigate(REPORTS)` directly.
+  - Tab screens take `onNavigateBack = null` and show no back arrow.
+  - Scan opens the electricity scanner (it has its own utility switch).
+  - `HkType.label` is **mono**; use `type.body.copy(...)` for Roboto labels such as tab names.
+  - New screens use `HkAppBar(title, onBack, actions)` instead of M3 `TopAppBar`.
 - `HkTokensTest` checks exact values, WCAG contrast (4.5:1 text, 3:1 utility graphics) and the Material mapping. Keep it passing when changing tokens.
 
 ## Gas cylinder model (keep in sync with `gas/model/GasCylinder.kt`)
@@ -135,6 +142,7 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
 | 2026-11-26 | Merged `docs/issue-7-readme-showcase-screenshots` into `develop` (PR #10) as the baseline before the redesign. |
+| 2026-12-01 | Bottom nav built. The user chose a **placeholder Household tab** ("Households are coming", no fake data) over dropping or disabling it, so the bar matches the design now; the real screen replaces it in 5.x. Home's settings gear was removed because Settings is a tab. |
 | 2026-12-01 | Icon buttons and Scan FAB built. Icon buttons are grey (`text2`) per the design, so the amber/red tinted M3 icons in app bars and cylinder rows went neutral. The FAB waits for the nav bar. |
 | 2026-12-01 | Empty states built. Reports for a month with no readings still shows projections and a trend line; that breaks "never a made-up number" and is tracked on 8.2, not fixed here. |
 | 2026-12-01 | Sheets and dialogs built. Dialogs are only for irreversible actions; the history screen's "Clear all records" deleted everything with no confirmation and now asks first. |
