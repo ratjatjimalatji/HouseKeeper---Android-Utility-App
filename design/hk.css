@@ -37,6 +37,7 @@
 
   /* ---- Inverse & special ---- */
   --inverse:#1E2326; --on-inverse:#F1F3F4; --inverse-primary:#FFB020;
+  --success-on-inverse:#6FD49A; --danger-on-inverse:#F2B8B5; /* snackbar icons */
   --camera:#1C1F1D;  --lcd:#9FAE8A;
   --bar:#C9CED4;     --scrim:rgba(21,25,28,.45);
   --focus:#8F5600;

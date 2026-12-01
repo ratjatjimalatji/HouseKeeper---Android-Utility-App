@@ -63,6 +63,10 @@ data class HkColors(
     val inverse: Color,
     val onInverse: Color,
     val inversePrimary: Color,
+    /** Success icon on [inverse] (snackbars). */
+    val successOnInverse: Color,
+    /** Error icon on [inverse] (snackbars). */
+    val dangerOnInverse: Color,
     val camera: Color,
     val lcd: Color,
     val bar: Color,
@@ -111,6 +115,8 @@ val AmberDaylight = HkColors(
     inverse = Color(0xFF1E2326),
     onInverse = Color(0xFFF1F3F4),
     inversePrimary = Color(0xFFFFB020),
+    successOnInverse = Color(0xFF6FD49A),
+    dangerOnInverse = Color(0xFFF2B8B5),
     camera = Color(0xFF1C1F1D),
     lcd = Color(0xFF9FAE8A),
     bar = Color(0xFFC9CED4),
