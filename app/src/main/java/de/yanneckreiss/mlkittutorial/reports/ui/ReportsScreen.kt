@@ -1,5 +1,6 @@
 package de.yanneckreiss.mlkittutorial.reports.ui
 
+import de.yanneckreiss.mlkittutorial.ui.components.HkIconButton
 import de.yanneckreiss.mlkittutorial.entry.data.local.UtilityType
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Insights
@@ -64,12 +65,7 @@ fun ReportsScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back"
-                        )
-                    }
+                    HkIconButton(Icons.Default.ArrowBack, "Back", onNavigateBack, bare = true)
                 },
                 actions = {
                     HkBadge(

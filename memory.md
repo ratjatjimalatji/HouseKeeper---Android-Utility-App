@@ -89,6 +89,12 @@ The design pages open straight from disk in a browser. There is no build step.
   - `art = HkEmptyArt.Amber` and a Primary button only for first-run invitations (first reading, share household); otherwise Neutral art and a Secondary button.
   - Put it in `HkCard(contentPadding = PaddingValues(0.dp))`. Skip the button only when the fixing action is directly on screen (gas history sits under the save button).
   - To log a reading from elsewhere, navigate with `UtilityType.logRoute()` in `AppNavHost` (electricity and water open the scanner, gas opens the tracker).
+- **Icon buttons and Scan (`HkIconButtons.kt`):**
+  - `HkIconButton(icon, contentDescription, onClick)` is bordered white for app-bar actions. Use `bare = true` for back arrows, pager arrows and row actions; `showBadge = true` for unread (say so in the description).
+  - Icons are `text2`, not amber; pass `tint` only for a real state (e.g. the cylinder being edited uses `primaryText`). Don't use M3 `IconButton`.
+  - Descriptions are short and specific ("Back", "Delete 9 kg cylinder log").
+  - `HkScanFab` is the only amber-filled element besides primary buttons. It belongs in the centre of the nav bar (0.13), disabled for viewers.
+  - Focus rings come from `Modifier.hkFocusRing(focused, tokens.focus, radius)`; reuse it for any new pressable control.
 - `HkTokensTest` checks exact values, WCAG contrast (4.5:1 text, 3:1 utility graphics) and the Material mapping. Keep it passing when changing tokens.
 
 ## Gas cylinder model (keep in sync with `gas/model/GasCylinder.kt`)
@@ -129,6 +135,7 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
 | 2026-11-26 | Merged `docs/issue-7-readme-showcase-screenshots` into `develop` (PR #10) as the baseline before the redesign. |
+| 2026-12-01 | Icon buttons and Scan FAB built. Icon buttons are grey (`text2`) per the design, so the amber/red tinted M3 icons in app bars and cylinder rows went neutral. The FAB waits for the nav bar. |
 | 2026-12-01 | Empty states built. Reports for a month with no readings still shows projections and a trend line; that breaks "never a made-up number" and is tracked on 8.2, not fixed here. |
 | 2026-12-01 | Sheets and dialogs built. Dialogs are only for irreversible actions; the history screen's "Clear all records" deleted everything with no confirmation and now asks first. |
 | 2026-12-01 | Feedback components built. Snackbars are timed by `HkSnackbarHost` (4 s / 6 s per the design) instead of M3's durations; the alert-card label uses `warning` for contrast. |

@@ -1,5 +1,6 @@
 package de.yanneckreiss.mlkittutorial.ui
 
+import de.yanneckreiss.mlkittutorial.ui.components.HkIconButton
 import android.annotation.SuppressLint
 import android.os.Build.VERSION_CODES.Q
 import androidx.annotation.RequiresApi
@@ -30,9 +31,7 @@ fun CustomTopAppBar(
             TopAppBar(
                 title = { Text("Electricity Meter") },
                 navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
-                        }
+                    HkIconButton(Icons.Default.ArrowBack, "Back", onBackClick, bare = true)
                 }
             )
         }

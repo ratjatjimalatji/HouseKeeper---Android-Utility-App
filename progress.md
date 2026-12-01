@@ -42,7 +42,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | 0.15 | Stat grid (value + change or confidence) | DS › Charts | `ReportsProjectionCards.kt` | 🟡 | |
 | 0.16 | Utility types match the design: Electricity, Water, Gas = LPG only (natural gas removed; legacy entries map to Propane) | Prototype tiles | `UtilityType.kt` + all `when` branches | ✅ | #12 |
 | 0.17 | Dark theme: design it in the prototype first, then add a dark `HkColors` | — | `ui/theme/` | ⬜ (design first) | |
-| 0.18 | `HkIconButton` (default, badge, pressed, disabled, bare) and the raised Scan FAB | DS › Icon buttons & Scan | `ui/components/` | ⬜ | |
+| 0.18 | `HkIconButton` (40 dp in a 48 dp target; default, red-dot badge, pressed, disabled, bare) and `HkScanFab` (60 dp amber, 6 dp `--bg` ring, pressed, disabled for viewers). Shared `hkFocusRing` now also used by `HkButton`. Home gear, every back arrow, gas top-bar actions, pager arrows and cylinder row actions converted. The Scan FAB is placed by the nav bar (0.13). | DS › Icon buttons & Scan | `ui/components/HkIconButtons.kt` | ✅ | #23 |
 
 ## 1. Home (`#home`)
 
@@ -177,6 +177,7 @@ Each screen above is only done when these states are built too.
 | Date | Change | PR |
 | --- | --- | --- |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
+| 2026-12-01 | 0.18 done: icon button and Scan FAB; app-bar and row icon buttons converted. | #23 |
 | 2026-12-01 | 0.12 done: `HkEmpty`; Reports, gas and history empty states. Found Reports projecting numbers for months with no readings (8.2). | #22 |
 | 2026-12-01 | 0.11 done: bottom sheet and destructive confirm dialog; clear-all asks first. | #21 |
 | 2026-12-01 | 0.10 done: snackbars, banners, alert card. All app snackbars use `HkSnackbarHost`. | #20 |
