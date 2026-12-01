@@ -32,7 +32,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | 0.5 | Inputs: `HkTextField` + `HkReadingField` (label above, unit, leading icon, help/success/warning/error message, disabled, loading). Replaced the `OutlinedTextField`s in manual entry, the add-reading dialog and gas service details. The Settings model dropdown (→ radios, 7.4) and the dark scanner panel (→ 2.x) are left for their rows. | DS › Inputs | `ui/components/HkTextField.kt` | ✅ | #15 |
 | 0.6 | `HkChip`, `HkSegmentedControl`, `HkSwitch`, `HkRadio`, plus `HkSwitchRow`/`HkRadioRow` setting rows. Replaced the gas status chips, Reports month chips, add-reading type chips and history filter bar (chips + segmented). The Reports utility toggle stays until 4.1 (tiles). | DS › Chips, Switches | `ui/components/HkSelectionControls.kt` | ✅ | #16 |
 | 0.7 | `HkBadge` (+ `HkConfidenceBadge`, `HkSyncBadge`, `HkSeverityBadge`, `HkChangeBadge`), `HkTag` (roles, Finished, Sponsored), `HkAvatar` (initials, stable tone per member). Replaced the hand-built badges in the gas tracker, Reports and Settings. | DS › Badges | `ui/components/HkBadges.kt` | ✅ | #17 |
-| 0.8 | Card, list row, `UtilityTile` (Home and Reports variants, selected state) | DS › Cards, Tiles | `MeterNavigationCard.kt` → `UtilityTile` | 🟡 | |
+| 0.8 | `HkCard` (flush/pressable), `HkListRow` + `HkListValue` + `HkChevron`, `HkIconBadge` (utility/status tones), `HkUtilityTile` (Home: last logged, due, not tracked, disabled; Reports: `selected` + mono value). Home's `MeterNavigationCard` is rebuilt on `HkCard`. The tiles are adopted by 1.1 and 4.1. | DS › Cards, Tiles | `ui/components/HkCards.kt` | ✅ | #18 |
 | 0.9 | Skeletons, linear/indeterminate progress, spinner | DS › Loading | `ui/components/` | ⬜ | |
 | 0.10 | Snackbar, banners (offline, sync), alert card | DS › Snackbars | existing snackbar + new banners | 🟡 | |
 | 0.11 | Bottom sheet and destructive dialog | DS › Sheets | `ui/components/` | ⬜ | |
@@ -48,7 +48,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 
 | # | Feature | Spec | Compose target | Status | PR |
 | --- | --- | --- | --- | --- | --- |
-| 1.1 | Utility tiles (Electricity, Water, Gas) → scanner / gas tracker, with "last logged" | 4.3 | `MeterSelectionScreen.kt` | 🟡 | |
+| 1.1 | Utility tiles (Electricity, Water, Gas) → scanner / gas tracker, with "last logged" (`HkUtilityTile` ready, #18) | 4.3 | `MeterSelectionScreen.kt` | 🟡 | |
 | 1.2 | Electricity run-out hero: countdown, urgency colour, gauge, Buy / Top-up | 4.4, 4.6 | new `RunOutCard` | ⬜ | |
 | 1.3 | Gas row: real cylinder (colour, size, level), days left, order-by date | 4.8 | uses `PropaneGasCylinderComposable` (mini) | ⬜ | |
 | 1.4 | Water row and month cost row | 4.4, 4.5 | new | ⬜ | |
@@ -85,7 +85,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 
 | # | Feature | Spec | Compose target | Status | PR |
 | --- | --- | --- | --- | --- | --- |
-| 4.1 | **Reuse the Home utility tiles** as the utility picker (month-end value, selected border) | 4.5 | replaces `UtilityToggleRow.kt` | ⬜ | |
+| 4.1 | **Reuse the Home utility tiles** as the utility picker (month-end value, selected border). `HkUtilityTile(selected=…, supportingIsValue=true)` is ready (#18); needs a month-end value per utility from `ReportsViewModel`. | 4.5 | replaces `UtilityToggleRow.kt` | ⬜ | |
 | 4.2 | Month chips + Custom chip | 4.5 | `MonthSelectorRow.kt` (month chips are `HkChip` since #16; the Custom chip is still missing) | 🟡 | |
 | 4.3 | Stat grid: next 7 days **with confidence**, month-end use, month-end cost, based on N readings | 4.4 | `ReportsProjectionCards.kt` | 🟡 | |
 | 4.4 | Daily usage as a **bar chart** (not line) with anomaly explanation | 4.4 | replaces `ReportsLineGraph.kt` | ⬜ | |
@@ -177,6 +177,7 @@ Each screen above is only done when these states are built too.
 | Date | Change | PR |
 | --- | --- | --- |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
+| 2026-11-30 | 0.8 done: cards, list rows, icon badges, utility tile. Home cards restyled. | #18 |
 | 2026-11-30 | 0.7 done: badges, tags, avatars. New `--water-ink`/`--gas-ink` tokens so avatar initials pass AA. | #17 |
 | 2026-11-30 | 0.6 done: chips, segmented control, switch, radio and setting rows. 6.7 done (gas status segmented). | #16 |
 | 2026-11-30 | 0.5 done: `HkTextField`/`HkReadingField`. Found unreachable screens (`EnterToDoDetails`, `EntriesHistoryScreen`), noted on 2.7 and 2.10. | #15 |

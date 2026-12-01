@@ -1,5 +1,8 @@
 package de.yanneckreiss.mlkittutorial
 
+import de.yanneckreiss.mlkittutorial.ui.components.HkIconTone
+import androidx.compose.material.icons.filled.PropaneTank
+
 import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -68,7 +71,7 @@ fun MeterSelectionScreen(
             // Electricity Card
             MeterNavigationCard(
                 icon = Icons.Default.FlashOn,
-                color = Color(0xFFFFA500),
+                tone = HkIconTone.Electricity,
                 header = "Log Electricity Meter",
                 description = "Scan meter camera view or enter kilowatt-hour (kWh) readings.",
                 onClick = onNavigateToElectricity
@@ -77,7 +80,7 @@ fun MeterSelectionScreen(
             // Water Card
             MeterNavigationCard(
                 icon = Icons.Default.WaterDrop,
-                color = Color.Cyan,
+                tone = HkIconTone.Water,
                 header = "Log Water Meter",
                 description = "Snap water meter photo & input reading to estimate usage.",
                 onClick = onNavigateToWater
@@ -85,8 +88,8 @@ fun MeterSelectionScreen(
 
             // Gas Cylinder Card
             MeterNavigationCard(
-                icon = Icons.Default.LocalFireDepartment,
-                color = Color.Red,
+                icon = Icons.Default.PropaneTank,
+                tone = HkIconTone.Gas,
                 header = "Log propane cylinder exchanges",
                 description = "Track propane cylinder exchanges & annual gas usage.",
                 onClick = onNavigateToGas
@@ -95,7 +98,7 @@ fun MeterSelectionScreen(
             // Reports & Analytics Card
             MeterNavigationCard(
                 icon = Icons.Default.BarChart,
-                color = Color.Blue,
+                tone = HkIconTone.Info,
                 header = "Reports",
                 description = "Find utility patterns and usage reports.",
                 onClick = onNavigateToHistory
