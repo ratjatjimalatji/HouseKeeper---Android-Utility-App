@@ -84,6 +84,11 @@ The design pages open straight from disk in a browser. There is no build step.
   - If it can be undone, delete straight away and offer UNDO in a snackbar instead (as the gas and history deletes do).
   - While `loading`, the dialog can't be cancelled or dismissed; dismiss it when the work finishes.
   - Forms in M3 `AlertDialog` (e.g. `AddUtilityReadingDialog`) should become sheets.
+- **Empty states (`HkEmpty.kt`):**
+  - Three parts: what's missing, why it matters, one action that fixes it. Never a dead end, never a made-up number. Errors ("Couldn't load…" + Try again) use the same component.
+  - `art = HkEmptyArt.Amber` and a Primary button only for first-run invitations (first reading, share household); otherwise Neutral art and a Secondary button.
+  - Put it in `HkCard(contentPadding = PaddingValues(0.dp))`. Skip the button only when the fixing action is directly on screen (gas history sits under the save button).
+  - To log a reading from elsewhere, navigate with `UtilityType.logRoute()` in `AppNavHost` (electricity and water open the scanner, gas opens the tracker).
 - `HkTokensTest` checks exact values, WCAG contrast (4.5:1 text, 3:1 utility graphics) and the Material mapping. Keep it passing when changing tokens.
 
 ## Gas cylinder model (keep in sync with `gas/model/GasCylinder.kt`)
@@ -124,6 +129,7 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
 | 2026-11-26 | Merged `docs/issue-7-readme-showcase-screenshots` into `develop` (PR #10) as the baseline before the redesign. |
+| 2026-12-01 | Empty states built. Reports for a month with no readings still shows projections and a trend line; that breaks "never a made-up number" and is tracked on 8.2, not fixed here. |
 | 2026-12-01 | Sheets and dialogs built. Dialogs are only for irreversible actions; the history screen's "Clear all records" deleted everything with no confirmation and now asks first. |
 | 2026-12-01 | Feedback components built. Snackbars are timed by `HkSnackbarHost` (4 s / 6 s per the design) instead of M3's durations; the alert-card label uses `warning` for contrast. |
 | 2026-12-01 | Loading components built. Skeletons, spinners and bars stop animating when animations are off. The Settings download bar keeps a % caption because the amber bar is below 3:1 on its track. |

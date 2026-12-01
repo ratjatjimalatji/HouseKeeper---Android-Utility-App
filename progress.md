@@ -36,7 +36,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | 0.9 | `HkProgressBar` (determinate / indeterminate), `HkSpinner` (S16, L28; now inside `HkButton` and `HkTextField`), `Modifier.hkSkeleton()` + `HkSkeleton`, `HkSkeletonText`, `HkSkeletonListRow`, `HkSkeletonTile`. Settings model download uses `HkProgressBar` with a "Downloading… 62%" caption. Chart and hero skeletons come with 0.14 / 3.x. | DS › Loading & skeletons | `ui/components/HkLoading.kt` | ✅ | #19 |
 | 0.10 | `HkSnackbarHost` + `showHkSnackbar` (icon, tone, 6 s with an action / 4 s without), `HkBanner` (offline, info, warning, danger, success; optional Retry link), `HkAlertCard` (dashed amber, label/meta/title/actions). Scanner, gas tracker and history snackbars moved over with the prototype's copy. `AnomalyAlertBanner` not restyled yet: anomalies become notifications (7.1), and its only screen is unreachable (2.10). | DS › Snackbars, banners, alerts | `ui/components/HkFeedback.kt` | ✅ | #20 |
 | 0.11 | `HkBottomSheet` (bg surface, 24 dp corners, grab handle, scrim token, optional title/subtitle) and `HkConfirmDialog` (Ghost Cancel + Danger action named after what it does; loading locks the dialog). History's "Clear all records" now asks first; `WeatherScoreBottomSheet` uses `HkBottomSheet`. Both live on the unreachable history screen (2.10), so they're checked by build/tests only. `AddUtilityReadingDialog` is a form, so it should become a sheet with 2.10. | DS › Sheets & dialogs | `ui/components/HkOverlays.kt` | ✅ | #21 |
-| 0.12 | `HkEmpty` empty-state component | DS › Empty states | `ui/components/` | ⬜ | |
+| 0.12 | `HkEmpty(icon, title, message, art Neutral/Amber, action)` (72 dp art, 16 sp title, 13 sp message ≤ 260 dp, one optional button). Adopted: Reports month with no readings ("Log a reading" opens that utility's scanner / gas tracker), gas history, history (first run + no filter matches). | DS › Empty states | `ui/components/HkEmpty.kt` | ✅ | #22 |
 | 0.13 | Bottom nav (4 tabs + raised amber Scan button) and app bar with household switcher | DS › Navigation | `AppNavHost.kt`, `ui/MainScreen.kt` | ⬜ | |
 | 0.14 | Bar chart for daily usage (normal, anomaly, projected, selected, average line) | DS › Charts | replaces `ReportsLineGraph.kt` | ⬜ | |
 | 0.15 | Stat grid (value + change or confidence) | DS › Charts | `ReportsProjectionCards.kt` | 🟡 | |
@@ -146,10 +146,10 @@ Each screen above is only done when these states are built too.
 | # | State | Prototype key | Status |
 | --- | --- | --- | --- |
 | 8.1 | New household · Home ("Log your first reading") | `#eHome` | ⬜ |
-| 8.2 | Reports · not enough data (stat grid shows "—") | `#eReports` | ⬜ |
+| 8.2 | Reports · not enough data (stat grid shows "—"). ⚠️ Today a month with 0 readings still shows projected kWh, "Logged: 448.8 kWh", % badges and a zigzag trend line: made-up numbers the design forbids. The list below now shows `HkEmpty` (#22). | `#eReports` | 🟡 |
 | 8.3 | Usage · needs 2 more readings | `#eUsage` | ⬜ |
 | 8.4 | Household · only you | `#eHouse` | ⬜ |
-| 8.5 | History · no readings | `#eHist` | ⬜ |
+| 8.5 | History · no readings (`HkEmpty`, #22; screen still unreachable, 2.10) | `#eHist` | 🟡 |
 | 8.6 | Notifications · all caught up | `#eNotif` | ⬜ |
 | 8.7 | Gas · no cylinder (banner + new cylinder page) | `#eGas` | ⬜ |
 | 8.8 | Order · no suppliers near you | `#eOrder` | ⬜ |
@@ -177,6 +177,7 @@ Each screen above is only done when these states are built too.
 | Date | Change | PR |
 | --- | --- | --- |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
+| 2026-12-01 | 0.12 done: `HkEmpty`; Reports, gas and history empty states. Found Reports projecting numbers for months with no readings (8.2). | #22 |
 | 2026-12-01 | 0.11 done: bottom sheet and destructive confirm dialog; clear-all asks first. | #21 |
 | 2026-12-01 | 0.10 done: snackbars, banners, alert card. All app snackbars use `HkSnackbarHost`. | #20 |
 | 2026-12-01 | 0.9 done: progress bar, spinner, skeletons. Button/field spinners and the Settings download bar use them. | #19 |
