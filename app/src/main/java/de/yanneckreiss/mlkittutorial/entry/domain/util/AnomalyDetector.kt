@@ -11,6 +11,13 @@ import kotlin.math.sqrt
 object AnomalyDetector {
 
     /**
+     * A spike is more than 1.75 standard deviations above the mean **and** more than 55% above
+     * it. Shared with the daily-usage chart so a red bar and an anomaly alert agree.
+     */
+    fun isSpike(value: Double, mean: Double, stdDev: Double): Boolean =
+        value > 0 && value > mean + 1.75 * stdDev && value > mean * 1.55
+
+    /**
      * Inspects historical entries grouped by utility type to identify unusual consumption spikes
      * based on units used.
      */
@@ -31,11 +38,7 @@ object AnomalyDetector {
             val recentEntries = sorted.takeLast(3)
             for (entry in recentEntries) {
                 val value = entry.unitsUsed
-                val thresholdZ = mean + (1.75 * stdDev)
-                val thresholdRatio = mean * 1.55
-
-                val isSpike = (value > thresholdZ && value > thresholdRatio && value > 0)
-                if (isSpike) {
+                if (isSpike(value, mean, stdDev)) {
                     val spikePct = (((value - mean) / mean) * 100).roundToInt()
                     val (title, msg, advice, severity) = createAlertContent(type, value, mean, spikePct, entry)
 

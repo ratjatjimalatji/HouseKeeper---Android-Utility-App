@@ -2,6 +2,7 @@ package de.yanneckreiss.mlkittutorial.reports.domain.model
 
 import de.yanneckreiss.mlkittutorial.entry.data.local.UtilityType
 import de.yanneckreiss.mlkittutorial.entry.domain.model.TrendDirection
+import de.yanneckreiss.mlkittutorial.reports.domain.util.DailyUsage
 import kotlinx.datetime.LocalDate
 
 data class MonthOption(
@@ -51,5 +52,7 @@ data class ReportsUiState(
     val loggedReadingsCount: Int = 0,
     val averageDailyUnits: Double = 0.0,
     val peakDayUnits: Double = 0.0,
-    val isLoading: Boolean = false
+    val isLoading: Boolean = false,
+    /** One honest value per day for the bar chart (no invented days). */
+    val dailyUsage: DailyUsage = DailyUsage(emptyList(), null)
 )

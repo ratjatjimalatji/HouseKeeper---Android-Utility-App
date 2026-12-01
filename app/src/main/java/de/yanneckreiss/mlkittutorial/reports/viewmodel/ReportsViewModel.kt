@@ -7,6 +7,7 @@ import de.yanneckreiss.mlkittutorial.entry.data.local.Entry
 import de.yanneckreiss.mlkittutorial.entry.data.local.UtilityType
 import de.yanneckreiss.mlkittutorial.entry.domain.repository.IEntryRepository
 import de.yanneckreiss.mlkittutorial.gas.data.GasCylinderRepository
+import de.yanneckreiss.mlkittutorial.reports.domain.util.DailyUsageCalculator
 import de.yanneckreiss.mlkittutorial.reports.domain.model.MonthOption
 import de.yanneckreiss.mlkittutorial.reports.domain.model.ReportsUiState
 import de.yanneckreiss.mlkittutorial.reports.domain.util.TrendsProjectionEngine
@@ -87,7 +88,8 @@ class ReportsViewModel @Inject constructor(
             loggedReadingsCount = loggedCount,
             averageDailyUnits = avgDaily,
             peakDayUnits = peakDaily,
-            isLoading = false
+            isLoading = false,
+            dailyUsage = DailyUsageCalculator.calculate(filteredEntries, month.year, month.month, today)
         )
     }.stateIn(
         scope = viewModelScope,

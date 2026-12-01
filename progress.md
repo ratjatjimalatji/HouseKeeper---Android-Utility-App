@@ -38,7 +38,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | 0.11 | `HkBottomSheet` (bg surface, 24 dp corners, grab handle, scrim token, optional title/subtitle) and `HkConfirmDialog` (Ghost Cancel + Danger action named after what it does; loading locks the dialog). History's "Clear all records" now asks first; `WeatherScoreBottomSheet` uses `HkBottomSheet`. Both live on the unreachable history screen (2.10), so they're checked by build/tests only. `AddUtilityReadingDialog` is a form, so it should become a sheet with 2.10. | DS › Sheets & dialogs | `ui/components/HkOverlays.kt` | ✅ | #21 |
 | 0.12 | `HkEmpty(icon, title, message, art Neutral/Amber, action)` (72 dp art, 16 sp title, 13 sp message ≤ 260 dp, one optional button). Adopted: Reports month with no readings ("Log a reading" opens that utility's scanner / gas tracker), gas history, history (first run + no filter matches). | DS › Empty states | `ui/components/HkEmpty.kt` | ✅ | #22 |
 | 0.13 | `HkNavBar` (Home, Reports, Scan, Household, Settings; active tab Amber Text + filled icon) shown only on tab routes, with standard tab navigation (save/restore state). Scan opens the electricity scanner. Reports and Settings are tabs now (no back arrow); Home's gear is gone. Household is a placeholder (`HouseholdScreen`, `HkEmpty`) until 5.x. `HkAppBar` (plain title, optional back, actions) built and used on Household. The household switcher stays ⛔ (1.6). | DS › App bar & nav bar | `ui/components/HkNavigation.kt`, `AppNavHost.kt` | ✅ | #24 |
-| 0.14 | Bar chart for daily usage (normal, anomaly, projected, selected, average line) | DS › Charts | replaces `ReportsLineGraph.kt` | ⬜ | |
+| 0.14 | `HkBarChart` / `HkBarChartCard` (normal, anomaly, hatched projected, selected, dashed average; loading skeleton; not-enough-data state). Reports uses it via `DailyUsageChart`, fed by `DailyUsageCalculator` (real readings only, no invented days). `ReportsLineGraph.kt` deleted. | DS › Charts & stats | `ui/components/HkBarChart.kt`, `reports/domain/util/DailyUsageCalculator.kt` | ✅ | #25 |
 | 0.15 | Stat grid (value + change or confidence) | DS › Charts | `ReportsProjectionCards.kt` | 🟡 | |
 | 0.16 | Utility types match the design: Electricity, Water, Gas = LPG only (natural gas removed; legacy entries map to Propane) | Prototype tiles | `UtilityType.kt` + all `when` branches | ✅ | #12 |
 | 0.17 | Dark theme: design it in the prototype first, then add a dark `HkColors` | — | `ui/theme/` | ⬜ (design first) | |
@@ -78,7 +78,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | --- | --- | --- | --- | --- | --- |
 | 3.1 | Electricity detail: run-out hero + daily bars + latest readings | 4.4 | new `UsageScreen` | ⬜ | |
 | 3.2 | Water detail: per-day and month stats instead of run-out | 4.4 | new `UsageScreen` | ⬜ | |
-| 3.3 | Tap a bar to inspect a day | 4.4 | 0.14 | ⬜ | |
+| 3.3 | Tap a bar to inspect a day (done on Reports: "SUN 18 · 15.4", tap again to clear; Usage screens reuse it) | 4.4 | 0.14 | 🟡 | #25 |
 | 3.4 | Daily usage spread between readings (count up or down) | 4.4 | `TrendsProjectionEngine.kt` | ✅ | |
 
 ## 4. Reports (`#reports`, `#period`, `#export`)
@@ -146,7 +146,7 @@ Each screen above is only done when these states are built too.
 | # | State | Prototype key | Status |
 | --- | --- | --- | --- |
 | 8.1 | New household · Home ("Log your first reading") | `#eHome` | ⬜ |
-| 8.2 | Reports · not enough data (stat grid shows "—"). ⚠️ Today a month with 0 readings still shows projected kWh, "Logged: 448.8 kWh", % badges and a zigzag trend line: made-up numbers the design forbids. The list below now shows `HkEmpty` (#22). | `#eReports` | 🟡 |
+| 8.2 | Reports · not enough data (stat grid shows "—"). ⚠️ Today a month with 0 readings still shows projected kWh, "Logged: 448.8 kWh", % badges and a zigzag trend line: made-up numbers the design forbids. The list below now shows `HkEmpty` (#22). The chart no longer invents days (#25); the stat cards (`TrendsProjectionEngine`: default rates, fixed 4.2% trend, default previous month) still do. | `#eReports` | 🟡 |
 | 8.3 | Usage · needs 2 more readings | `#eUsage` | ⬜ |
 | 8.4 | Household · only you | `#eHouse` | ⬜ |
 | 8.5 | History · no readings (`HkEmpty`, #22; screen still unreachable, 2.10) | `#eHist` | 🟡 |
@@ -177,6 +177,7 @@ Each screen above is only done when these states are built too.
 | Date | Change | PR |
 | --- | --- | --- |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
+| 2026-12-01 | 0.14 done: daily bar chart on Reports from real readings; line graph and its invented trend points removed. | #25 |
 | 2026-12-01 | 0.13 done: bottom nav with Scan FAB; Household placeholder tab (user's choice). | #24 |
 | 2026-12-01 | 0.18 done: icon button and Scan FAB; app-bar and row icon buttons converted. | #23 |
 | 2026-12-01 | 0.12 done: `HkEmpty`; Reports, gas and history empty states. Found Reports projecting numbers for months with no readings (8.2). | #22 |
