@@ -32,7 +32,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.yanneckreiss.mlkittutorial.reports.domain.model.ReportGraphPoint
 import de.yanneckreiss.mlkittutorial.reports.ui.components.MonthSelectorRow
-import de.yanneckreiss.mlkittutorial.reports.ui.components.ReportsLineGraph
+import de.yanneckreiss.mlkittutorial.reports.ui.components.DailyUsageChart
 import de.yanneckreiss.mlkittutorial.reports.ui.components.ReportsProjectionCards
 import de.yanneckreiss.mlkittutorial.reports.ui.components.UtilityToggleRow
 import de.yanneckreiss.mlkittutorial.reports.viewmodel.ReportsViewModel
@@ -123,12 +123,13 @@ fun ReportsScreen(
             }
 
             // ========================================================
-            // 4. INTERACTIVE LINE GRAPH (SOLID DOTS FOR LOGGED, DOTTED LINES FOR TRENDS)
+            // 4. DAILY USAGE BAR CHART (design › Charts: one bar per measured day)
             // ========================================================
             item {
-                ReportsLineGraph(
-                    graphPoints = uiState.graphPoints,
-                    utilityType = uiState.selectedUtility
+                DailyUsageChart(
+                    usage = uiState.dailyUsage,
+                    utility = uiState.selectedUtility,
+                    month = uiState.selectedMonth
                 )
             }
 
