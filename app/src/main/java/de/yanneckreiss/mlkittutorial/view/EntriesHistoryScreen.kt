@@ -61,6 +61,7 @@ fun EntriesHistoryScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
+    var confirmClearAll by remember { mutableStateOf(false) }
 
     Scaffold(
         snackbarHost = { HkSnackbarHost(snackbarHostState) },
@@ -89,7 +90,7 @@ fun EntriesHistoryScreen(
                     // Clear Ledger / Remove All Recorded Data Button
                     if (allRawEntries.isNotEmpty()) {
                         IconButton(
-                            onClick = { viewModel.clearAllData() },
+                            onClick = { confirmClearAll = true },
                             colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.error)
                         ) {
                             Icon(imageVector = Icons.Default.DeleteSweep, contentDescription = "Clear All Records")
@@ -241,6 +242,21 @@ fun EntriesHistoryScreen(
             WeatherScoreBottomSheet(
                 entry = entry,
                 onDismiss = { viewModel.closeDetailSheet() }
+            )
+        }
+
+        // Clearing everything can't be undone, so it asks first (design › Dialog · destructive).
+        if (confirmClearAll) {
+            val count = allRawEntries.size
+            HkConfirmDialog(
+                title = "Delete all readings?",
+                message = "All $count reading${if (count == 1) "" else "s"} will be removed from this phone. This can't be undone.",
+                confirmLabel = "Delete all readings",
+                onConfirm = {
+                    viewModel.clearAllData()
+                    confirmClearAll = false
+                },
+                onDismiss = { confirmClearAll = false },
             )
         }
 
