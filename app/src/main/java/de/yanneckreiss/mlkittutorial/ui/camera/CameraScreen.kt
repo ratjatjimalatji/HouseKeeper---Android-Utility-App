@@ -1,5 +1,9 @@
 package de.yanneckreiss.mlkittutorial.ui.camera
 
+import androidx.compose.material.icons.filled.CheckCircle
+import de.yanneckreiss.mlkittutorial.ui.components.showHkSnackbar
+import de.yanneckreiss.mlkittutorial.ui.components.HkSnackbarTone
+import de.yanneckreiss.mlkittutorial.ui.components.HkSnackbarHost
 import de.yanneckreiss.mlkittutorial.ui.components.HkButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -124,7 +128,7 @@ fun CameraScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { HkSnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text("Scan ${utilityType.displayName} Meter", fontWeight = FontWeight.SemiBold, color = Color.White) },
@@ -177,10 +181,11 @@ fun CameraScreen(
                         utilityType = utilityType
                     )
                     coroutineScope.launch {
-                        val result = snackbarHostState.showSnackbar(
-                            message = "Logged ${utilityType.displayName} reading ($reading ${utilityType.defaultUnit})!",
+                        val result = snackbarHostState.showHkSnackbar(
+                            message = "Reading saved · $reading ${utilityType.defaultUnit}",
                             actionLabel = "UNDO",
-                            duration = SnackbarDuration.Short
+                            icon = Icons.Default.CheckCircle,
+                            tone = HkSnackbarTone.Success,
                         )
                         if (result == SnackbarResult.ActionPerformed) {
                             // Stay on the screen so the reading can be scanned or typed again
