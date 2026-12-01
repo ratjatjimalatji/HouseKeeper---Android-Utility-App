@@ -24,6 +24,8 @@ data class HkColors(
     val bg: Color,
     val surface: Color,
     val surface2: Color,
+    /** Middle stop of the skeleton shimmer (hk.css `--sk-highlight`). */
+    val skeletonHighlight: Color,
     val line: Color,
     val lineStrong: Color,
     val text: Color,
@@ -73,6 +75,7 @@ val AmberDaylight = HkColors(
     bg = Color(0xFFF5F6F7),
     surface = Color(0xFFFFFFFF),
     surface2 = Color(0xFFEEF0F2),
+    skeletonHighlight = Color(0xFFF8F9FA),
     line = Color(0xFFE0E3E7),
     lineStrong = Color(0xFFC9CED4),
     text = Color(0xFF15191C),
