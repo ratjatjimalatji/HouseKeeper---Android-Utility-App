@@ -25,7 +25,6 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -209,7 +208,7 @@ fun HkTextField(
                     }
                     if (loading) {
                         Spacer(Modifier.width(8.dp))
-                        CircularProgressIndicator(Modifier.size(16.dp), color = tokens.primaryText, strokeWidth = 2.dp)
+                        HkSpinner()
                     }
                 }
             },

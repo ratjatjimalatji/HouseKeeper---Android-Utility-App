@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -185,11 +184,7 @@ fun HkButton(
     ) {
         when {
             loading -> {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(16.dp),
-                    color = colors.content,
-                    strokeWidth = 2.dp,
-                )
+                HkSpinner(color = colors.content)
                 Spacer(Modifier.width(6.dp))
             }
             leadingIcon != null -> {

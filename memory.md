@@ -64,6 +64,13 @@ The design pages open straight from disk in a browser. There is no build step.
   - Show values with `HkListValue` (mono), icons with `HkIconBadge(icon, tone)` and navigation with `HkChevron()`.
   - Utilities map through `UtilityType.icon()`, `.iconTone()` and `.shortName()`; PROPANE shows as "Gas" with `PropaneTank`.
 - **`HkUtilityTile` is the one tile for Home and Reports.** Without `selected` it's a button (Home, "last logged"). With `selected = true/false` it's a Tab-role picker (Reports, `supportingIsValue = true` for the mono month-end value).
+- **Loading (`HkLoading.kt`):**
+  - First loads show skeletons in the content's shape (`HkSkeletonListRow`, `HkSkeletonTile`, `HkSkeletonText`, or `Modifier.hkSkeleton()` for anything else). Cached data shows straight away; refresh quietly.
+  - Spinners (`HkSpinner`) only inside the busy control. `HkProgressBar(null)` is the indeterminate bar for sync/uploads.
+  - Always pair `HkProgressBar` with a caption giving the amount ("Downloading… 62%"): amber on `surface2` is under 3:1, so the bar alone isn't enough.
+  - Skeleton blocks are hidden from TalkBack; give the containing block one `contentDescription` ("Loading readings").
+  - All loading animations stop when the system animator scale is 0 ("Remove animations").
+  - The shimmer highlight `#F8F9FA` was hard-coded in `hk.css`; it's now the `--sk-highlight` / `skeletonHighlight` token (same value).
 - `HkTokensTest` checks exact values, WCAG contrast (4.5:1 text, 3:1 utility graphics) and the Material mapping. Keep it passing when changing tokens.
 
 ## Gas cylinder model (keep in sync with `gas/model/GasCylinder.kt`)
@@ -104,6 +111,7 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
 | 2026-11-26 | Merged `docs/issue-7-readme-showcase-screenshots` into `develop` (PR #10) as the baseline before the redesign. |
+| 2026-12-01 | Loading components built. Skeletons, spinners and bars stop animating when animations are off. The Settings download bar keeps a % caption because the amber bar is below 3:1 on its track. |
 | 2026-11-30 | Cards built. Home keeps its list-style cards (now `HkCard`) until the tile-based Home (1.1). Reports tiles wait for per-utility month-end values (4.1). |
 | 2026-11-30 | Badges built. Water and gas avatar initials failed AA (4.21, 4.08), so new ink tokens were added to the design first. A stable trend now shows a neutral badge instead of green. Long change labels are split into badge + caption. |
 | 2026-11-30 | Selection controls built. The Reports "NOW" month tag (not in the prototype) is kept as a small outlined mono label inside the chip. |

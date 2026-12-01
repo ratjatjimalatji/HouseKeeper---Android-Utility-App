@@ -9,6 +9,7 @@
   --bg:#F5F6F7;            /* app background */
   --surface:#FFFFFF;       /* cards, sheets, nav */
   --surface-2:#EEF0F2;     /* tracks, segmented bg, disabled fill */
+  --sk-highlight:#F8F9FA;  /* skeleton shimmer highlight */
   --line:#E0E3E7;          /* card borders, dividers */
   --line-strong:#C9CED4;   /* input borders, chart bars */
   --text:#15191C;          /* primary text */
@@ -295,7 +296,7 @@
 .progress>i{display:block;height:100%;background:var(--primary)}
 .progress.is-indeterminate>i{width:40%;position:absolute;animation:hk-indet 1.2s var(--ease) infinite}
 @keyframes hk-indet{from{left:-40%}to{left:100%}}
-.sk{background:linear-gradient(90deg,var(--surface-2) 0%,#F8F9FA 50%,var(--surface-2) 100%);background-size:200% 100%;animation:hk-shimmer 1.2s infinite;border-radius:6px}
+.sk{background:linear-gradient(90deg,var(--surface-2) 0%,var(--sk-highlight) 50%,var(--surface-2) 100%);background-size:200% 100%;animation:hk-shimmer 1.2s infinite;border-radius:6px}
 @keyframes hk-shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
 
 /* ---------- Feedback: snackbar, banner, alert ---------- */
