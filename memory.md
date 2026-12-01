@@ -108,6 +108,12 @@ The design pages open straight from disk in a browser. There is no build step.
   - Days with no covering pair of readings get **no bar**. Future days in the current month are projected from the measured average, only if there is one.
   - Meter direction isn't stored yet: if most changes go down it's a prepaid countdown (a rise = top-up, skipped); otherwise cumulative (a fall = reset, skipped). Replace with the real meter type when meter setup exists.
   - Anomaly bars use `AnomalyDetector.isSpike` (>1.75 σ and >55% above the mean), so red bars and anomaly alerts agree.
+- **Stat grid (`HkStats.kt`, `ReportStatsCalculator.kt`):**
+  - Cells are `HkStat(label, value, unit, footer)`; `value = null` shows a faint "—". Footers: `Delta` (up = danger, down = success for usage), `Note`, or `Confidence` (null = "Not enough data").
+  - Reports figures come only from real readings: no estimate under 3 readings in the month; confidence 3–5 low, 6–9 medium, 10+ high. Month use = measured days + average for the rest ("est."). Change vs last month only when both months have enough data.
+  - Current month shows "Next 7 days"/"Month-end use"; past months show "Per day"/"Month use".
+  - Cost stays "—" / "Set a tariff" until meter setup stores a tariff (spec §5). Don't add default prices.
+  - `TrendsProjectionEngine` now only builds the logged-readings list; its fixed 4.2% trend and default rates/previous-month totals are gone.
 - `HkTokensTest` checks exact values, WCAG contrast (4.5:1 text, 3:1 utility graphics) and the Material mapping. Keep it passing when changing tokens.
 
 ## Gas cylinder model (keep in sync with `gas/model/GasCylinder.kt`)
@@ -148,6 +154,7 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
 | 2026-11-26 | Merged `docs/issue-7-readme-showcase-screenshots` into `develop` (PR #10) as the baseline before the redesign. |
+| 2026-12-01 | Stat grid built from real readings. Confidence thresholds (3/6/10 readings this month) chosen to match the prototype's examples (14 → high, 6 → medium, 2 → low/none); cost waits for a tariff instead of using a default price. |
 | 2026-12-01 | Bar chart built from real readings only. The old line graph's in-between days were invented (a `variationFactor` zigzag), which the design forbids, so the chart doesn't reuse `TrendsProjectionEngine.generateReportGraphPoints`; the engine still feeds the stat cards until 0.15/8.2. |
 | 2026-12-01 | Bottom nav built. The user chose a **placeholder Household tab** ("Households are coming", no fake data) over dropping or disabling it, so the bar matches the design now; the real screen replaces it in 5.x. Home's settings gear was removed because Settings is a tab. |
 | 2026-12-01 | Icon buttons and Scan FAB built. Icon buttons are grey (`text2`) per the design, so the amber/red tinted M3 icons in app bars and cylinder rows went neutral. The FAB waits for the nav bar. |

@@ -39,7 +39,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | 0.12 | `HkEmpty(icon, title, message, art Neutral/Amber, action)` (72 dp art, 16 sp title, 13 sp message ≤ 260 dp, one optional button). Adopted: Reports month with no readings ("Log a reading" opens that utility's scanner / gas tracker), gas history, history (first run + no filter matches). | DS › Empty states | `ui/components/HkEmpty.kt` | ✅ | #22 |
 | 0.13 | `HkNavBar` (Home, Reports, Scan, Household, Settings; active tab Amber Text + filled icon) shown only on tab routes, with standard tab navigation (save/restore state). Scan opens the electricity scanner. Reports and Settings are tabs now (no back arrow); Home's gear is gone. Household is a placeholder (`HouseholdScreen`, `HkEmpty`) until 5.x. `HkAppBar` (plain title, optional back, actions) built and used on Household. The household switcher stays ⛔ (1.6). | DS › App bar & nav bar | `ui/components/HkNavigation.kt`, `AppNavHost.kt` | ✅ | #24 |
 | 0.14 | `HkBarChart` / `HkBarChartCard` (normal, anomaly, hatched projected, selected, dashed average; loading skeleton; not-enough-data state). Reports uses it via `DailyUsageChart`, fed by `DailyUsageCalculator` (real readings only, no invented days). `ReportsLineGraph.kt` deleted. | DS › Charts & stats | `ui/components/HkBarChart.kt`, `reports/domain/util/DailyUsageCalculator.kt` | ✅ | #25 |
-| 0.15 | Stat grid (value + change or confidence) | DS › Charts | `ReportsProjectionCards.kt` | 🟡 | |
+| 0.15 | `HkStatGrid` / `HkStat` / `HkDelta` (2-col hairline grid, mono number + unit, delta / note / confidence footer, faint "—", skeleton). Reports' 4 cells come from `ReportStatsCalculator` (real readings via `DailyUsage`; confidence 3–5 low, 6–9 medium, 10+ high; nothing under 3 readings). Cost says "Set a tariff" (no tariff yet). `ReportsProjectionCards` and the engine's fixed-number projections deleted. | DS › Charts & stats | `ui/components/HkStats.kt`, `reports/domain/util/ReportStatsCalculator.kt` | ✅ | #26 |
 | 0.16 | Utility types match the design: Electricity, Water, Gas = LPG only (natural gas removed; legacy entries map to Propane) | Prototype tiles | `UtilityType.kt` + all `when` branches | ✅ | #12 |
 | 0.17 | Dark theme: design it in the prototype first, then add a dark `HkColors` | — | `ui/theme/` | ⬜ (design first) | |
 | 0.18 | `HkIconButton` (40 dp in a 48 dp target; default, red-dot badge, pressed, disabled, bare) and `HkScanFab` (60 dp amber, 6 dp `--bg` ring, pressed, disabled for viewers). Shared `hkFocusRing` now also used by `HkButton`. Home gear, every back arrow, gas top-bar actions, pager arrows and cylinder row actions converted. The Scan FAB is placed by the nav bar (0.13). | DS › Icon buttons & Scan | `ui/components/HkIconButtons.kt` | ✅ | #23 |
@@ -146,7 +146,7 @@ Each screen above is only done when these states are built too.
 | # | State | Prototype key | Status |
 | --- | --- | --- | --- |
 | 8.1 | New household · Home ("Log your first reading") | `#eHome` | ⬜ |
-| 8.2 | Reports · not enough data (stat grid shows "—"). ⚠️ Today a month with 0 readings still shows projected kWh, "Logged: 448.8 kWh", % badges and a zigzag trend line: made-up numbers the design forbids. The list below now shows `HkEmpty` (#22). The chart no longer invents days (#25); the stat cards (`TrendsProjectionEngine`: default rates, fixed 4.2% trend, default previous month) still do. | `#eReports` | 🟡 |
+| 8.2 | Reports · not enough data (stat grid shows "—"). Done: stat grid shows "—" + "Not enough data" / "Needs 3 readings" (#26), chart shows "Not enough readings yet" (#25), list shows `HkEmpty` (#22). | `#eReports` | ✅ |
 | 8.3 | Usage · needs 2 more readings | `#eUsage` | ⬜ |
 | 8.4 | Household · only you | `#eHouse` | ⬜ |
 | 8.5 | History · no readings (`HkEmpty`, #22; screen still unreachable, 2.10) | `#eHist` | 🟡 |
@@ -177,6 +177,7 @@ Each screen above is only done when these states are built too.
 | Date | Change | PR |
 | --- | --- | --- |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
+| 2026-12-01 | 0.15 done: stat grid from real readings; Reports no longer shows invented numbers (8.2). | #26 |
 | 2026-12-01 | 0.14 done: daily bar chart on Reports from real readings; line graph and its invented trend points removed. | #25 |
 | 2026-12-01 | 0.13 done: bottom nav with Scan FAB; Household placeholder tab (user's choice). | #24 |
 | 2026-12-01 | 0.18 done: icon button and Scan FAB; app-bar and row icon buttons converted. | #23 |
