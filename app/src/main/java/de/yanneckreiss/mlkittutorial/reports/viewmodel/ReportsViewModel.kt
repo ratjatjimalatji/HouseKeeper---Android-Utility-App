@@ -8,6 +8,7 @@ import de.yanneckreiss.mlkittutorial.entry.data.local.UtilityType
 import de.yanneckreiss.mlkittutorial.entry.domain.repository.IEntryRepository
 import de.yanneckreiss.mlkittutorial.gas.data.GasCylinderRepository
 import de.yanneckreiss.mlkittutorial.reports.domain.util.DailyUsageCalculator
+import de.yanneckreiss.mlkittutorial.reports.domain.util.ReportStatsCalculator
 import de.yanneckreiss.mlkittutorial.reports.domain.model.MonthOption
 import de.yanneckreiss.mlkittutorial.reports.domain.model.ReportsUiState
 import de.yanneckreiss.mlkittutorial.reports.domain.util.TrendsProjectionEngine
@@ -60,20 +61,6 @@ class ReportsViewModel @Inject constructor(
             entries = filteredEntries
         )
 
-        // Previous month data for percentage calculation
-        val prevMonthKey = getPreviousMonthKey(month.year, month.month)
-        val prevMonthEntries = entries.filter {
-            it.detectedUtilityType == utility && it.monthKey == prevMonthKey
-        }
-        val prevMonthTotal = if (prevMonthEntries.isNotEmpty()) {
-            prevMonthEntries.sumOf { it.unitsUsed }
-        } else {
-            getDefaultPreviousMonthUnits(utility)
-        }
-
-        val weeklyProj = projectionEngine.calculateWeeklyProjection(graphPoints, utility)
-        val monthlyProj = projectionEngine.calculateMonthlyProjection(graphPoints, utility, prevMonthTotal)
-
         val loggedCount = graphPoints.count { it.isLoggedReading }
         val avgDaily = if (graphPoints.isNotEmpty()) graphPoints.map { it.value }.average() else 0.0
         val peakDaily = if (graphPoints.isNotEmpty()) graphPoints.maxOf { it.value } else 0.0
@@ -82,14 +69,13 @@ class ReportsViewModel @Inject constructor(
             selectedUtility = utility,
             selectedMonth = month,
             availableMonths = availableMonths,
-            weeklyProjection = weeklyProj,
-            monthlyProjection = monthlyProj,
             graphPoints = graphPoints,
             loggedReadingsCount = loggedCount,
             averageDailyUnits = avgDaily,
             peakDayUnits = peakDaily,
             isLoading = false,
-            dailyUsage = DailyUsageCalculator.calculate(filteredEntries, month.year, month.month, today)
+            dailyUsage = DailyUsageCalculator.calculate(filteredEntries, month.year, month.month, today),
+            stats = ReportStatsCalculator.calculate(filteredEntries, month.year, month.month, today, month.isCurrentMonth)
         )
     }.stateIn(
         scope = viewModelScope,
@@ -117,20 +103,6 @@ class ReportsViewModel @Inject constructor(
 
     fun setSelectedMonth(monthOption: MonthOption) {
         _selectedMonth.value = monthOption
-    }
-
-    private fun getDefaultPreviousMonthUnits(utilityType: UtilityType): Double {
-        return when (utilityType) {
-            UtilityType.ELECTRICITY -> 420.0
-            UtilityType.PROPANE -> 18.0
-            UtilityType.WATER -> 6400.0
-        }
-    }
-
-    private fun getPreviousMonthKey(year: Int, month: Int): String {
-        val prevMonth = if (month > 1) month - 1 else 12
-        val prevYear = if (month > 1) year else year - 1
-        return "$prevYear-${prevMonth.toString().padStart(2, '0')}"
     }
 
     companion object {

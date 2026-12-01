@@ -1,8 +1,8 @@
 package de.yanneckreiss.mlkittutorial.reports.domain.model
 
 import de.yanneckreiss.mlkittutorial.entry.data.local.UtilityType
-import de.yanneckreiss.mlkittutorial.entry.domain.model.TrendDirection
 import de.yanneckreiss.mlkittutorial.reports.domain.util.DailyUsage
+import de.yanneckreiss.mlkittutorial.reports.domain.util.ReportStats
 import kotlinx.datetime.LocalDate
 
 data class MonthOption(
@@ -24,35 +24,17 @@ data class ReportGraphPoint(
     val notes: String = ""
 )
 
-data class WeeklyProjection(
-    val projectedUnits: Double,
-    val dailyBurnRate: Double,
-    val trendPercentage: Double,
-    val trendDirection: TrendDirection,
-    val comparisonLabel: String = "vs previous week"
-)
-
-data class MonthlyProjection(
-    val projectedMonthEndUnits: Double,
-    val actualUnitsSoFar: Double,
-    val daysPassed: Int,
-    val daysRemaining: Int,
-    val trendPercentage: Double,
-    val trendDirection: TrendDirection,
-    val comparisonLabel: String = "vs previous month"
-)
-
 data class ReportsUiState(
     val selectedUtility: UtilityType = UtilityType.PROPANE,
     val selectedMonth: MonthOption = MonthOption("2026-10", "October 2026", 2026, 10, true),
     val availableMonths: List<MonthOption> = emptyList(),
-    val weeklyProjection: WeeklyProjection = WeeklyProjection(0.0, 0.0, 0.0, TrendDirection.STABLE),
-    val monthlyProjection: MonthlyProjection = MonthlyProjection(0.0, 0.0, 0, 0, 0.0, TrendDirection.STABLE),
     val graphPoints: List<ReportGraphPoint> = emptyList(),
     val loggedReadingsCount: Int = 0,
     val averageDailyUnits: Double = 0.0,
     val peakDayUnits: Double = 0.0,
     val isLoading: Boolean = false,
     /** One honest value per day for the bar chart (no invented days). */
-    val dailyUsage: DailyUsage = DailyUsage(emptyList(), null)
+    val dailyUsage: DailyUsage = DailyUsage(emptyList(), null),
+    /** Stat grid figures; null estimates mean "not enough data". */
+    val stats: ReportStats = ReportStats(0, null, null, null, null, false, null, null)
 )
