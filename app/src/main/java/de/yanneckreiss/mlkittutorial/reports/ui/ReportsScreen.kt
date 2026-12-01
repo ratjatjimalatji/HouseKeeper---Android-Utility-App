@@ -1,5 +1,11 @@
 package de.yanneckreiss.mlkittutorial.reports.ui
 
+import de.yanneckreiss.mlkittutorial.entry.data.local.UtilityType
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Insights
+import de.yanneckreiss.mlkittutorial.ui.components.shortName
+import de.yanneckreiss.mlkittutorial.ui.components.HkEmpty
+import de.yanneckreiss.mlkittutorial.ui.components.HkCard
 import de.yanneckreiss.mlkittutorial.ui.components.HkBadgeTone
 import de.yanneckreiss.mlkittutorial.ui.components.HkBadge
 import android.annotation.SuppressLint
@@ -36,6 +42,7 @@ import java.util.Locale
 @Composable
 fun ReportsScreen(
     onNavigateBack: () -> Unit,
+    onLogReading: (UtilityType) -> Unit = {},
     viewModel: ReportsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -155,23 +162,15 @@ fun ReportsScreen(
             val loggedPoints = uiState.graphPoints.filter { it.isLoggedReading }
             if (loggedPoints.isEmpty()) {
                 item {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(24.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "No readings logged in ${uiState.selectedMonth.displayName}.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                    HkCard(contentPadding = PaddingValues(0.dp)) {
+                        HkEmpty(
+                            icon = Icons.Default.Insights,
+                            title = "No ${uiState.selectedUtility.shortName().lowercase()} readings in ${uiState.selectedMonth.displayName}",
+                            message = "Log 3 readings, a day apart, to see daily usage and a month-end estimate.",
+                            actionLabel = "Log a reading",
+                            actionIcon = Icons.Default.Add,
+                            onAction = { onLogReading(uiState.selectedUtility) }
+                        )
                     }
                 }
             } else {

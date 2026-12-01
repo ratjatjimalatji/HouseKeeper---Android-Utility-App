@@ -1,5 +1,6 @@
 package de.yanneckreiss.mlkittutorial.view
 
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.CheckCircle
 import de.yanneckreiss.mlkittutorial.ui.components.HkButton
@@ -193,18 +194,11 @@ fun EntriesHistoryScreen(
                     // 6. Tabular Rows with Expandable Weather Breakdown
                     if (entries.isEmpty()) {
                         item(key = "no_filtered_entries") {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 24.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "No records match current filter criteria.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                            HkEmpty(
+                                icon = Icons.Default.History,
+                                title = "No readings match these filters",
+                                message = "Try another utility or month. Readings for other filters are still saved."
+                            )
                         }
                     } else {
                         itemsIndexed(
@@ -452,44 +446,17 @@ private fun EmptyTrackingState(
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.ShowChart,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(48.dp)
-                )
-
-                Text(
-                    text = "No Utility Entries Recorded",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Text(
-                    text = "Log your Electricity (kWh), Water (L), and Propane Gas (kg) readings using camera photo scans or manual entries to generate analytics and trends.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                HkButton(
-                    text = "Log your first reading",
-                    onClick = onAddReading,
-                    leadingIcon = Icons.Default.Add,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+        HkCard(contentPadding = PaddingValues(0.dp)) {
+            HkEmpty(
+                icon = Icons.Default.History,
+                title = "No readings yet",
+                message = "Readings anyone in the household logs will appear here, newest first. After 3 readings we can tell you when units will run out.",
+                art = HkEmptyArt.Amber,
+                actionLabel = "Log your first reading",
+                actionIcon = Icons.Default.Add,
+                actionVariant = HkButtonVariant.Primary,
+                onAction = onAddReading
+            )
         }
     }
 }

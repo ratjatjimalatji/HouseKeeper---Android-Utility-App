@@ -86,13 +86,15 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
         // Utility Reports & Trends Screen
         composable(AppRoutes.REPORTS) {
             ReportsScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onLogReading = { navController.navigate(it.logRoute()) }
             )
         }
 
         composable(AppRoutes.ENTRIES_HISTORY) {
             ReportsScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onLogReading = { navController.navigate(it.logRoute()) }
             )
         }
 
@@ -103,4 +105,11 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
             )
         }
     }
+}
+
+/** Where to log a reading for this utility: the scanner, or the gas tracker for cylinders. */
+private fun UtilityType.logRoute(): String = when (this) {
+    UtilityType.ELECTRICITY -> AppRoutes.ELECTRICITY_CAMERA
+    UtilityType.WATER -> AppRoutes.WATER_METER
+    UtilityType.PROPANE -> AppRoutes.GAS_METER
 }
