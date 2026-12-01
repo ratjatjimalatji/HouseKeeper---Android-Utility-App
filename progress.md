@@ -33,7 +33,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | 0.6 | `HkChip`, `HkSegmentedControl`, `HkSwitch`, `HkRadio`, plus `HkSwitchRow`/`HkRadioRow` setting rows. Replaced the gas status chips, Reports month chips, add-reading type chips and history filter bar (chips + segmented). The Reports utility toggle stays until 4.1 (tiles). | DS › Chips, Switches | `ui/components/HkSelectionControls.kt` | ✅ | #16 |
 | 0.7 | `HkBadge` (+ `HkConfidenceBadge`, `HkSyncBadge`, `HkSeverityBadge`, `HkChangeBadge`), `HkTag` (roles, Finished, Sponsored), `HkAvatar` (initials, stable tone per member). Replaced the hand-built badges in the gas tracker, Reports and Settings. | DS › Badges | `ui/components/HkBadges.kt` | ✅ | #17 |
 | 0.8 | `HkCard` (flush/pressable), `HkListRow` + `HkListValue` + `HkChevron`, `HkIconBadge` (utility/status tones), `HkUtilityTile` (Home: last logged, due, not tracked, disabled; Reports: `selected` + mono value). Home's `MeterNavigationCard` is rebuilt on `HkCard`. The tiles are adopted by 1.1 and 4.1. | DS › Cards, Tiles | `ui/components/HkCards.kt` | ✅ | #18 |
-| 0.9 | Skeletons, linear/indeterminate progress, spinner | DS › Loading | `ui/components/` | ⬜ | |
+| 0.9 | `HkProgressBar` (determinate / indeterminate), `HkSpinner` (S16, L28; now inside `HkButton` and `HkTextField`), `Modifier.hkSkeleton()` + `HkSkeleton`, `HkSkeletonText`, `HkSkeletonListRow`, `HkSkeletonTile`. Settings model download uses `HkProgressBar` with a "Downloading… 62%" caption. Chart and hero skeletons come with 0.14 / 3.x. | DS › Loading & skeletons | `ui/components/HkLoading.kt` | ✅ | #19 |
 | 0.10 | Snackbar, banners (offline, sync), alert card | DS › Snackbars | existing snackbar + new banners | 🟡 | |
 | 0.11 | Bottom sheet and destructive dialog | DS › Sheets | `ui/components/` | ⬜ | |
 | 0.12 | `HkEmpty` empty-state component | DS › Empty states | `ui/components/` | ⬜ | |
@@ -136,7 +136,7 @@ Rework of the existing `GasCylinderTrackerScreen`. Keep its behaviour and change
 | 7.1 | Notification centre (each item opens the right screen) | 4.6 | new | ⬜ | |
 | 7.2 | Notification settings: switches + quiet hours | 4.6 | new | ⬜ | |
 | 7.3 | Anomaly notifications (local worker) | 4.6 | `worker/UtilityAnomalyWorker.kt` | ✅ (moves server-side later) | |
-| 7.4 | Settings: profile, app, scanner model radios with download progress, privacy, delete account dialog | 4.9 | `settings/ui/SettingsScreen.kt` | 🟡 | |
+| 7.4 | Settings: profile, app, scanner model radios with download progress, privacy, delete account dialog. Download bar restyled (#19). ⚠️ On the emulator the download stays at "Downloading… 0%"; check `OcrModelManager` progress reporting. | 4.9 | `settings/ui/SettingsScreen.kt` | 🟡 | #19 |
 | 7.5 | OCR model download + selection | 4.9 | `ocr/OcrModelManager.kt` | ✅ (PR #4) | |
 
 ## 8. Empty, loading and offline states
@@ -154,7 +154,7 @@ Each screen above is only done when these states are built too.
 | 8.7 | Gas · no cylinder (banner + new cylinder page) | `#eGas` | ⬜ |
 | 8.8 | Order · no suppliers near you | `#eOrder` | ⬜ |
 | 8.9 | Scanner · can't find a reading | `#eScan` | ⬜ |
-| 8.10 | Loading skeletons (Home, Reports, Household) | Data → Loading | ⬜ |
+| 8.10 | Loading skeletons (Home, Reports, Household). Building blocks ready in 0.9 (#19); wire up per screen. | Data → Loading | ⬜ |
 | 8.11 | Offline save → "waiting to sync" → synced | Network → Offline | ⛔ backend |
 
 ## 9. Platform & Play Store (from the spec, not in the prototype)
@@ -177,6 +177,7 @@ Each screen above is only done when these states are built too.
 | Date | Change | PR |
 | --- | --- | --- |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
+| 2026-12-01 | 0.9 done: progress bar, spinner, skeletons. Button/field spinners and the Settings download bar use them. | #19 |
 | 2026-11-30 | 0.8 done: cards, list rows, icon badges, utility tile. Home cards restyled. | #18 |
 | 2026-11-30 | 0.7 done: badges, tags, avatars. New `--water-ink`/`--gas-ink` tokens so avatar initials pass AA. | #17 |
 | 2026-11-30 | 0.6 done: chips, segmented control, switch, radio and setting rows. 6.7 done (gas status segmented). | #16 |
