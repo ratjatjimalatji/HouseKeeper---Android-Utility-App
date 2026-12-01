@@ -78,6 +78,12 @@ The design pages open straight from disk in a browser. There is no build step.
   - Banners (`HkBanner`) describe state and stay until it changes (offline, syncing, synced, failed + Retry). Alert cards (`HkAlertCard`) ask the household to act.
   - The alert label uses `warning`, not `elec` as drawn: `elec` text on `elecSoft` is under 4.5:1.
   - Snackbar icon colours `#6FD49A` / `#F2B8B5` were hard-coded in the design system; they're now `--success-on-inverse` / `--danger-on-inverse` (same values).
+- **Sheets and dialogs (`HkOverlays.kt`):**
+  - Short tasks that keep context (export, share code, log a top-up) go in `HkBottomSheet(onDismissRequest, title, subtitle) { … }`. Don't use M3 `ModalBottomSheet` directly, and don't expose `SheetState` (it's experimental in M3 1.1 and forces opt-ins on callers).
+  - Dialogs are only for destructive actions that **can't be undone**: `HkConfirmDialog(title = "Delete this reading?", message, confirmLabel = "Delete reading", …)`. The button names the action, never "OK".
+  - If it can be undone, delete straight away and offer UNDO in a snackbar instead (as the gas and history deletes do).
+  - While `loading`, the dialog can't be cancelled or dismissed; dismiss it when the work finishes.
+  - Forms in M3 `AlertDialog` (e.g. `AddUtilityReadingDialog`) should become sheets.
 - `HkTokensTest` checks exact values, WCAG contrast (4.5:1 text, 3:1 utility graphics) and the Material mapping. Keep it passing when changing tokens.
 
 ## Gas cylinder model (keep in sync with `gas/model/GasCylinder.kt`)
@@ -118,6 +124,7 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
 | 2026-11-26 | Merged `docs/issue-7-readme-showcase-screenshots` into `develop` (PR #10) as the baseline before the redesign. |
+| 2026-12-01 | Sheets and dialogs built. Dialogs are only for irreversible actions; the history screen's "Clear all records" deleted everything with no confirmation and now asks first. |
 | 2026-12-01 | Feedback components built. Snackbars are timed by `HkSnackbarHost` (4 s / 6 s per the design) instead of M3's durations; the alert-card label uses `warning` for contrast. |
 | 2026-12-01 | Loading components built. Skeletons, spinners and bars stop animating when animations are off. The Settings download bar keeps a % caption because the amber bar is below 3:1 on its track. |
 | 2026-11-30 | Cards built. Home keeps its list-style cards (now `HkCard`) until the tile-based Home (1.1). Reports tiles wait for per-utility month-end values (4.1). |
