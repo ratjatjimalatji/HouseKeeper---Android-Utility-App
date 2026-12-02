@@ -28,7 +28,10 @@ import de.yanneckreiss.mlkittutorial.settings.ui.SettingsScreen
 import de.yanneckreiss.mlkittutorial.ui.MainScreen
 import de.yanneckreiss.mlkittutorial.usage.UsageScreen
 import de.yanneckreiss.mlkittutorial.topup.TopUpScreen
-import de.yanneckreiss.mlkittutorial.topup.TopUpUndoViewModel
+import de.yanneckreiss.mlkittutorial.core.undo.AppUndoViewModel
+import de.yanneckreiss.mlkittutorial.manual.ManualEntryScreen
+import de.yanneckreiss.mlkittutorial.manual.ManualEntryViewModel
+import android.net.Uri
 import de.yanneckreiss.mlkittutorial.home.formatMeter
 import de.yanneckreiss.mlkittutorial.ui.components.HkSnackbarHost
 import de.yanneckreiss.mlkittutorial.ui.components.HkSnackbarTone
@@ -56,6 +59,10 @@ object AppRoutes {
     fun history(utility: UtilityType) = "history/${utility.name}"
     /** Log an electricity top-up (progress 2.9). */
     const val TOP_UP = "top_up"
+    /** Type a reading (progress 2.7): `manual/ELECTRICITY?prefill=3733.4`. */
+    const val MANUAL = "manual/{${ManualEntryViewModel.ARG_UTILITY}}?${ManualEntryViewModel.ARG_PREFILL}={${ManualEntryViewModel.ARG_PREFILL}}"
+    fun manual(utility: UtilityType, prefill: String = "") =
+        "manual/${utility.name}" + if (prefill.isBlank()) "" else "?${ManualEntryViewModel.ARG_PREFILL}=${Uri.encode(prefill)}"
     const val REPORTS = "reports"
     const val SETTINGS = "settings"
     const val HOUSEHOLD = "household"
@@ -98,7 +105,7 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
     // App-level snackbars for actions whose screen closes on success (e.g. a saved top-up).
     val appSnackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val topUpUndo: TopUpUndoViewModel = hiltViewModel()
+    val appUndo: AppUndoViewModel = hiltViewModel()
 
     Scaffold(
         containerColor = HkTheme.colors.bg,
@@ -155,8 +162,36 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
                             tone = HkSnackbarTone.Success,
                         )
                         if (result == SnackbarResult.ActionPerformed) {
-                            topUpUndo.undo(topUp.id)
+                            appUndo.undoTopUp(topUp.id)
                             appSnackbar.showHkSnackbar("Top-up removed")
+                        }
+                    }
+                }
+            )
+        }
+
+        composable(
+            AppRoutes.MANUAL,
+            arguments = listOf(
+                navArgument(ManualEntryViewModel.ARG_UTILITY) { type = NavType.StringType },
+                navArgument(ManualEntryViewModel.ARG_PREFILL) { type = NavType.StringType; defaultValue = "" },
+            )
+        ) {
+            ManualEntryScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onSaved = { id, utility, value ->
+                    // Back to Home, past the scanner if that's where "Type the reading" came from.
+                    if (!navController.popBackStack(AppRoutes.METER_SELECTION, inclusive = false)) navController.popBackStack()
+                    scope.launch {
+                        val result = appSnackbar.showHkSnackbar(
+                            message = "Reading saved · ${formatMeter(value)} ${utility.defaultUnit}",
+                            actionLabel = "UNDO",
+                            icon = Icons.Default.CheckCircle,
+                            tone = HkSnackbarTone.Success,
+                        )
+                        if (result == SnackbarResult.ActionPerformed) {
+                            appUndo.undoReading(id)
+                            appSnackbar.showHkSnackbar("Reading removed")
                         }
                     }
                 }
@@ -167,7 +202,8 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
         composable(AppRoutes.ELECTRICITY_CAMERA) {
             MainScreen(
                 viewModel = viewModel,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onTypeReading = { navController.navigate(AppRoutes.manual(UtilityType.ELECTRICITY, it)) }
             )
         }
 
@@ -176,7 +212,8 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
             MainScreen(
                 viewModel = viewModel,
                 utilityType = UtilityType.WATER,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onTypeReading = { navController.navigate(AppRoutes.manual(UtilityType.WATER, it)) }
             )
         }
 
