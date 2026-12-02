@@ -3,6 +3,7 @@ package de.yanneckreiss.mlkittutorial
 import de.yanneckreiss.mlkittutorial.ui.theme.HkTheme
 import de.yanneckreiss.mlkittutorial.ui.components.HkTab
 import de.yanneckreiss.mlkittutorial.ui.components.HkNavBar
+import de.yanneckreiss.mlkittutorial.home.HomeScreen
 import de.yanneckreiss.mlkittutorial.household.ui.HouseholdScreen
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -89,22 +90,11 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
     ) {
         // Selection Screen (Home Dashboard)
         composable(AppRoutes.METER_SELECTION) {
-            MeterSelectionScreen(
-                onNavigateToElectricity = {
-                    navController.navigate(AppRoutes.ELECTRICITY_CAMERA)
-                },
-                onNavigateToWater = {
-                    navController.navigate(AppRoutes.WATER_METER)
-                },
-                onNavigateToGas = {
-                    navController.navigate(AppRoutes.GAS_METER)
-                },
-                onNavigateToHistory = {
-                    navController.navigateToTab(HkTab.Reports)
-                },
-                onQuickLog = {
-                    navController.navigateToTab(HkTab.Reports)
-                }
+            HomeScreen(
+                onScanElectricity = { navController.navigate(AppRoutes.ELECTRICITY_CAMERA) },
+                onScanWater = { navController.navigate(AppRoutes.WATER_METER) },
+                onOpenGas = { navController.navigate(AppRoutes.GAS_METER) },
+                onOpenReports = { navController.navigateToTab(HkTab.Reports) }
             )
         }
 
