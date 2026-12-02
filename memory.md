@@ -115,13 +115,19 @@ The design pages open straight from disk in a browser. There is no build step.
   - Cost stays "—" / "Set a tariff" until meter setup stores a tariff (spec §5). Don't add default prices.
   - `TrendsProjectionEngine` now only builds the logged-readings list; its fixed 4.2% trend and default rates/previous-month totals are gone.
 - **Compose 1.5 gotcha:** never `return@Column` / `return@Row` (early return inside an inline layout lambda) in a composable. It corrupts the composer's group stack and crashes at launch (`ArrayIndexOutOfBoundsException` in `IntStack.peek2`). Split into composables and use `if`/`when`.
-- **Home (`home/`):** `HomeViewModel` combines all readings with `GasCylinderRepository.cylinderHistory` through the pure `buildHomeState` (unit-tested). "Has a cylinder" = an `isActive` cylinder in history (the repository's `activeCylinder` is a default 9 kg one when nothing is saved, so don't use it for that). Rows open Reports until the Usage screens (3.x) exist.
+- **Home (`home/`):** `HomeViewModel` combines all readings with `GasCylinderRepository.cylinderHistory` through the pure `buildHomeState` (unit-tested). "Has a cylinder" = an `isActive` cylinder in history (the repository's `activeCylinder` is a default 9 kg one when nothing is saved, so don't use it for that). Rows and the hero's Details open the Usage screen for that utility.
 - **Run-out hero (`home/RunOutCard.kt`, `RunOutCalculator`):**
   - Prepaid only: shown when the electricity meter counts down (same majority rule as the bar chart). A meter that counts up isn't prepaid, so Home keeps the plain electricity row. With a hero, the electricity row is hidden (prototype `#home`).
   - Needs 3 readings on different days; before that the hero says "Needs N more readings" with an `n of 3` bar.
   - Rate = usage over the newest intervals adding up to at least 7 days (top-ups skipped). Units left today = last reading − rate × days since it, never below 0; when it hits 0 the caption says "Probably ran out around …". Readings 2+ days old add "Estimated from your 28 Oct reading · scan to update".
   - Urgency: < 3 days danger number + gas-red gauge; ≥ 7 success; otherwise electricity amber. Gauge = round(days ÷ 14 × 20), 1–20 segments.
   - "Log top-up" opens the electricity scanner until the top-up flow (2.9) exists. "Buy electricity" isn't shown until there's a preferred vendor (7.6).
+- **Usage screens (`usage/`, route `usage/{ELECTRICITY|WATER}`):**
+  - Top: run-out hero for prepaid electricity; "Needs N more readings" under 3 reading days; otherwise a 2-cell stat grid (Per day, Month-end use vs last month).
+  - Per day everywhere (Home row, Usage, hero) is `RunOutCalculator.rateWindow`: the newest intervals covering at least a week. Name the window's end when it's old ("13 days to 28 Oct"), never imply it's current.
+  - Chart = this month's `DailyUsageChart`; the highest red bar is explained under it. With no data this month but older readings, say "No readings in December yet · Your last reading was 28 Oct".
+  - Latest 3 readings use `HkListRow(monoTitle = true)`. No sync badge: everything is local until sync exists.
+  - History links (app-bar icon, "See all") are hidden (`onOpenHistory = null`) until `EntriesHistoryScreen` is rebuilt (2.10), because it shows invented projections.
 - `HkTokensTest` checks exact values, WCAG contrast (4.5:1 text, 3:1 utility graphics) and the Material mapping. Keep it passing when changing tokens.
 
 ## Gas cylinder model (keep in sync with `gas/model/GasCylinder.kt`)
@@ -164,6 +170,7 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
 | 2026-11-26 | Merged `docs/issue-7-readme-showcase-screenshots` into `develop` (PR #10) as the baseline before the redesign. |
+| 2026-12-02 | Usage screens built. Home's per-day number switched to the same week-based rate as Usage, so the two screens agree. Didn't link the history screen: wiring it showed invented numbers, which is worse than no link. |
 | 2026-12-02 | Run-out hero built for prepaid meters only, from real readings, with the estimate aged by the days since the last reading. "Buy electricity" is left out until a vendor setting exists, rather than a button that only shows a message. |
 | 2026-12-02 | Removed sample-data seeding (8.12) instead of limiting it to debug builds (9.7): it hid the first-run state and mixed made-up readings into real history. Existing seeded rows are left alone; deleting them needs the user's call (8.13). |
 | 2026-12-02 | Home rebuilt in slices: this PR has tiles, rows, activity and first run; the electricity run-out hero (1.2) is next. Until the hero exists, electricity gets a row like water. Activity is the user's own readings only ("You") until households exist. |

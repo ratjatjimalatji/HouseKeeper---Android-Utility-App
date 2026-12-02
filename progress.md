@@ -69,16 +69,16 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | 2.7 | "Type the reading" prefilled from the scan; live sense checks (lower, far above normal, invalid) via `HkReadingField` status/message | 4.3 | Scanner manual panel in `CameraScreen.kt`. ⚠️ `view/EnterElectricityReading.kt` (`EnterToDoDetails`) is never called: reuse or delete it here. | 🟡 | |
 | 2.8 | Save → snackbar with UNDO | 4.3 | existing | ✅ (PR #3, restyle with 0.10) | |
 | 2.9 | Log a top-up (amount, units, preview of new balance) | 4.3 | new screen | ⬜ | |
-| 2.10 | Reading history: utility switch, sync badges, delete with confirmation dialog | 4.3 | `view/EntriesHistoryScreen.kt`. ⚠️ Unreachable: nothing navigates to `AppRoutes.ENTRIES_HISTORY` (Home "Reports" goes to `REPORTS`), so its add-reading dialog is unreachable too. Wire a route here. | 🟡 | |
+| 2.10 | Reading history: utility switch, sync badges, delete with confirmation dialog | 4.3 | `view/EntriesHistoryScreen.kt`. ⚠️ Unreachable: nothing navigates to `AppRoutes.ENTRIES_HISTORY` (Home "Reports" goes to `REPORTS`), so its add-reading dialog is unreachable too. Wire a route here. ⚠️ Checked in #30: the screen still shows invented projections ("~20658.4 kWh" projected end, 666.4 kWh/day, a smoothed trend line, unrounded "123.19999999999982 kWh"), so Usage's history icon and "See all" stay hidden until it's rebuilt. | 🟡 | |
 | 2.11 | Optional meter photo ("Keep a photo") | 4.3 | new | ⛔ S3 | |
 
 ## 3. Usage (`#usageE`, `#usageW`)
 
 | # | Feature | Spec | Compose target | Status | PR |
 | --- | --- | --- | --- | --- | --- |
-| 3.1 | Electricity detail: run-out hero + daily bars + latest readings | 4.4 | new `UsageScreen` | ⬜ | |
-| 3.2 | Water detail: per-day and month stats instead of run-out | 4.4 | new `UsageScreen` | ⬜ | |
-| 3.3 | Tap a bar to inspect a day (done on Reports: "SUN 18 · 15.4", tap again to clear; Usage screens reuse it) | 4.4 | 0.14 | 🟡 | #25 |
+| 3.1 | Electricity detail: run-out hero (prepaid) or per-day stats (meter counts up) + this month's daily bars with the biggest spike explained + latest 3 readings. Opened from Home's electricity row and the hero's Details. | 4.4 | `usage/UsageScreen.kt` (`usage/{utility}`) | ✅ | #30 |
+| 3.2 | Water detail: per day (newest week, "Last 8 days" / "13 days to 28 Oct") and month-end use vs last month, instead of run-out | 4.4 | `usage/UsageScreen.kt` | ✅ | #30 |
+| 3.3 | Tap a bar to inspect a day ("SUN 18 · 15.4", tap again to clear) on Reports and Usage | 4.4 | 0.14 | ✅ | #25, #30 |
 | 3.4 | Daily usage spread between readings (count up or down) | 4.4 | `TrendsProjectionEngine.kt` | ✅ | |
 
 ## 4. Reports (`#reports`, `#period`, `#export`)
@@ -148,7 +148,7 @@ Each screen above is only done when these states are built too.
 | --- | --- | --- | --- |
 | 8.1 | New household · Home ("Log your first reading") | `#eHome` | ✅ #27 (see 8.12) |
 | 8.2 | Reports · not enough data (stat grid shows "—"). Done: stat grid shows "—" + "Not enough data" / "Needs 3 readings" (#26), chart shows "Not enough readings yet" (#25), list shows `HkEmpty` (#22). | `#eReports` | ✅ |
-| 8.3 | Usage · needs 2 more readings | `#eUsage` | ⬜ |
+| 8.3 | Usage · needs 2 more readings (hero + "No daily usage yet"; "No readings in December yet" when the last reading is from an earlier month) | `#eUsage` | ✅ #30 |
 | 8.4 | Household · only you | `#eHouse` | ⬜ |
 | 8.5 | History · no readings (`HkEmpty`, #22; screen still unreachable, 2.10) | `#eHist` | 🟡 |
 | 8.6 | Notifications · all caught up | `#eNotif` | ⬜ |
@@ -180,6 +180,7 @@ Each screen above is only done when these states are built too.
 | Date | Change | PR |
 | --- | --- | --- |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
+| 2026-12-02 | 3.1, 3.2, 3.3, 8.3 done: Usage screens for electricity and water; Home rows open them. History links held back (2.10 shows invented numbers). | #30 |
 | 2026-12-02 | 1.2 done: electricity run-out hero from real prepaid readings. Added 7.6 (preferred vendor for Buy electricity). | #29 |
 | 2026-12-02 | 8.12 done: no more sample readings; Reports shows a loading state. Added 8.13 (seeded rows on existing installs). | #28 |
 | 2026-12-02 | Home rebuilt: tiles, gas/electricity/water rows, recent activity, first run, loading. Gas projection (6.6) in code. Found sample-data seeding (8.12). | #27 |
