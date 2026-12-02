@@ -1,6 +1,8 @@
 package de.yanneckreiss.mlkittutorial.ui.no_permission
 
 import de.yanneckreiss.mlkittutorial.ui.components.HkButton
+import de.yanneckreiss.mlkittutorial.ui.components.HkButtonVariant
+import androidx.compose.material.icons.filled.Keyboard
 import android.os.Build.VERSION.SDK_INT
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,10 +33,12 @@ import de.yanneckreiss.cameraxtutorial.R
 fun NoPermissionScreen(
     onRequestPermission: () -> Unit,
     modifier: Modifier = Modifier,
+    onTypeInstead: (() -> Unit)? = null,
 ) {
     NoPermissionContent(
         onRequestPermission = onRequestPermission,
-        modifier = modifier
+        modifier = modifier,
+        onTypeInstead = onTypeInstead,
     )
 }
 
@@ -42,6 +46,7 @@ fun NoPermissionScreen(
 fun NoPermissionContent(
     onRequestPermission: () -> Unit,
     modifier: Modifier = Modifier,
+    onTypeInstead: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val imageLoader = remember(context) {
@@ -82,6 +87,15 @@ fun NoPermissionContent(
                 onClick = onRequestPermission,
                 leadingIcon = Icons.Default.Camera
             )
+            // Without the camera you can still log by typing (progress 2.7).
+            if (onTypeInstead != null) {
+                HkButton(
+                    text = "Type the reading instead",
+                    onClick = onTypeInstead,
+                    variant = HkButtonVariant.Secondary,
+                    leadingIcon = Icons.Default.Keyboard
+                )
+            }
         }
     }
 }

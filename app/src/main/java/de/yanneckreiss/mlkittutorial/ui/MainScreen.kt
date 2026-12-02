@@ -22,7 +22,8 @@ import de.yanneckreiss.mlkittutorial.ui.no_permission.NoPermissionScreen
 fun MainScreen(
     viewModel: EntryViewModel = hiltViewModel(),
     utilityType: UtilityType = UtilityType.ELECTRICITY,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onTypeReading: (prefill: String) -> Unit = {},
 ) {
     val cameraPermissionState: PermissionState = rememberPermissionState(Manifest.permission.CAMERA)
 
@@ -30,9 +31,10 @@ fun MainScreen(
         CameraScreen(
             viewModel = viewModel,
             utilityType = utilityType,
-            onNavigateBack = onNavigateBack
+            onNavigateBack = onNavigateBack,
+            onTypeReading = onTypeReading,
         )
     } else {
-        NoPermissionScreen(cameraPermissionState::launchPermissionRequest)
+        NoPermissionScreen(cameraPermissionState::launchPermissionRequest, onTypeInstead = { onTypeReading("") })
     }
 }

@@ -53,12 +53,6 @@ import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import de.yanneckreiss.mlkittutorial.entry.data.TaskViewModel.EntryViewModel
 import de.yanneckreiss.mlkittutorial.entry.data.local.UtilityType
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import kotlinx.coroutines.launch
 import de.yanneckreiss.mlkittutorial.ui.no_permission.NoPermissionScreen
 
@@ -75,7 +69,8 @@ private val ScrimColor = Color.Black.copy(alpha = 0.55f)
 fun MainScreen(
     viewModel: EntryViewModel,
     utilityType: UtilityType = UtilityType.ELECTRICITY,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onTypeReading: (prefill: String) -> Unit,
 ) {
     val cameraPermissionState: PermissionState = rememberPermissionState(android.Manifest.permission.CAMERA)
 
@@ -84,7 +79,8 @@ fun MainScreen(
         onRequestPermission = cameraPermissionState::launchPermissionRequest,
         viewModel = viewModel,
         utilityType = utilityType,
-        onNavigateBack = onNavigateBack
+        onNavigateBack = onNavigateBack,
+        onTypeReading = onTypeReading,
     )
 }
 
@@ -95,12 +91,13 @@ private fun MainContent(
     onRequestPermission: () -> Unit,
     viewModel: EntryViewModel,
     utilityType: UtilityType,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onTypeReading: (prefill: String) -> Unit,
 ) {
     if (hasPermission) {
-        CameraScreen(viewModel = viewModel, utilityType = utilityType, onNavigateBack = onNavigateBack)
+        CameraScreen(viewModel = viewModel, utilityType = utilityType, onNavigateBack = onNavigateBack, onTypeReading = onTypeReading)
     } else {
-        NoPermissionScreen(onRequestPermission)
+        NoPermissionScreen(onRequestPermission, onTypeInstead = { onTypeReading("") })
     }
 }
 
@@ -111,7 +108,8 @@ private fun MainContent(
 fun CameraScreen(
     viewModel: EntryViewModel = hiltViewModel(),
     utilityType: UtilityType = UtilityType.ELECTRICITY,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onTypeReading: (prefill: String) -> Unit = {},
 ) {
     val context: Context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -173,6 +171,7 @@ fun CameraScreen(
                 extractedValue = extractedValue,
                 detectedText = detectedText,
                 isSaving = isSaving,
+                onTypeReading = { onTypeReading(extractedValue) },
                 onConfirm = { reading, isManual ->
                     isSaving = true
                     viewModel.addScannedReading(
@@ -208,16 +207,11 @@ private fun BottomPanel(
     extractedValue: String,
     detectedText: String,
     isSaving: Boolean,
+    onTypeReading: () -> Unit,
     onConfirm: (reading: String, isManual: Boolean) -> Unit,
     onCancel: () -> Unit
 ) {
-    var isManualEntry by rememberSaveable { mutableStateOf(false) }
-    var manualReading by rememberSaveable { mutableStateOf("") }
-    val focusManager = LocalFocusManager.current
-
-    val manualValue = manualReading.trim().replace(',', '.')
-    val readingToSave = if (isManualEntry) manualValue else extractedValue
-    val isReadyToConfirm = !isSaving && readingToSave.toDoubleOrNull()?.let { it > 0.0 } == true
+    val isReadyToConfirm = !isSaving && extractedValue.toDoubleOrNull()?.let { it > 0.0 } == true
 
     Column(
         modifier = Modifier
@@ -225,72 +219,33 @@ private fun BottomPanel(
             .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
             .background(PanelColor)
             .navigationBarsPadding()
-            .imePadding()
             .padding(horizontal = 20.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (isManualEntry) {
-            OutlinedTextField(
-                value = manualReading,
-                onValueChange = { input ->
-                    if (input.isEmpty() || input.matches(Regex("""\d*[.,]?\d*"""))) manualReading = input
-                },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                label = { Text("${utilityType.displayName} reading") },
-                suffix = { Text(utilityType.defaultUnit, color = PanelMuted) },
-                isError = manualReading.isNotEmpty() && manualValue.toDoubleOrNull() == null,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = {
-                    focusManager.clearFocus()
-                    if (isReadyToConfirm) onConfirm(readingToSave, true)
-                }),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    focusedBorderColor = AccentGreen,
-                    unfocusedBorderColor = Color.White.copy(alpha = 0.35f),
-                    focusedLabelColor = AccentGreen,
-                    unfocusedLabelColor = PanelMuted,
-                    cursorColor = AccentGreen
-                )
-            )
-        } else {
-            // Extracted reading feedback
-            Text(
-                text = if (extractedValue.isNotBlank()) {
-                    "${utilityType.emoji} Detected: $extractedValue ${utilityType.defaultUnit}"
-                } else {
-                    "Align meter in frame..."
-                },
-                style = TextStyle(
-                    color = if (extractedValue.isNotBlank()) AccentGreen else Color.Yellow,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            )
-
-            Text(
-                text = "Raw OCR: $detectedText",
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                style = TextStyle(color = PanelMuted, fontSize = 12.sp)
-            )
-        }
-
-        TextButton(
-            onClick = {
-                if (!isManualEntry && manualReading.isEmpty()) manualReading = extractedValue
-                isManualEntry = !isManualEntry
-                if (!isManualEntry) focusManager.clearFocus()
+        // Extracted reading feedback
+        Text(
+            text = if (extractedValue.isNotBlank()) {
+                "${utilityType.emoji} Detected: $extractedValue ${utilityType.defaultUnit}"
+            } else {
+                "Align meter in frame..."
             },
-            contentPadding = PaddingValues(0.dp)
-        ) {
-            Text(
-                text = if (isManualEntry) "Scan with camera instead" else "Can't scan? Type the reading",
-                color = AccentGreen,
-                fontWeight = FontWeight.Medium
+            style = TextStyle(
+                color = if (extractedValue.isNotBlank()) AccentGreen else Color.Yellow,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
             )
+        )
+
+        Text(
+            text = "Raw OCR: $detectedText",
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            style = TextStyle(color = PanelMuted, fontSize = 12.sp)
+        )
+
+        // Opens "Type a reading" (progress 2.7), prefilled with what the scanner read.
+        TextButton(onClick = onTypeReading, contentPadding = PaddingValues(0.dp)) {
+            Text("Can't scan? Type the reading", color = AccentGreen, fontWeight = FontWeight.Medium)
         }
 
         // Action Buttons
@@ -300,10 +255,7 @@ private fun BottomPanel(
         ) {
             HkButton(
                 text = "Confirm & Save",
-                onClick = {
-                    focusManager.clearFocus()
-                    if (isReadyToConfirm) onConfirm(readingToSave, isManualEntry)
-                },
+                onClick = { if (isReadyToConfirm) onConfirm(extractedValue, false) },
                 enabled = isReadyToConfirm,
                 leadingIcon = Icons.Default.Check,
                 modifier = Modifier.weight(1f)
