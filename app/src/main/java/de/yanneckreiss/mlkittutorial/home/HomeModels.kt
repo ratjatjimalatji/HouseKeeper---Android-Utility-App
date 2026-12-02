@@ -4,6 +4,7 @@ import de.yanneckreiss.mlkittutorial.entry.data.local.Entry
 import de.yanneckreiss.mlkittutorial.entry.data.local.UtilityType
 import de.yanneckreiss.mlkittutorial.gas.model.GasCylinder
 import de.yanneckreiss.mlkittutorial.gas.model.GasLevelProjection
+import de.yanneckreiss.mlkittutorial.reports.domain.util.RunOutOutlook
 import kotlinx.datetime.LocalDate
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
@@ -30,9 +31,12 @@ data class ActivityItem(val utility: UtilityType, val value: Double, val whenTex
 data class HomeUiState(
     val loading: Boolean = true,
     val electricity: MeterSummary? = null,
+    /** Prepaid run-out hero (1.2); null when there are no electricity readings or the meter counts up. */
+    val electricityRunOut: RunOutOutlook? = null,
     val water: MeterSummary? = null,
     val gas: GasSummary? = null,
     val recent: List<ActivityItem> = emptyList(),
+    val today: LocalDate? = null,
 ) {
     /** Nothing logged at all: show the first-run invitation (prototype `#eHome`). */
     val isFirstRun: Boolean get() = !loading && electricity == null && water == null && gas == null

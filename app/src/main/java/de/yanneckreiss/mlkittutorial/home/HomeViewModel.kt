@@ -10,6 +10,7 @@ import de.yanneckreiss.mlkittutorial.gas.data.GasCylinderRepository
 import de.yanneckreiss.mlkittutorial.gas.model.GasCylinder
 import de.yanneckreiss.mlkittutorial.gas.model.GasProjection
 import de.yanneckreiss.mlkittutorial.reports.domain.util.DailyUsageCalculator
+import de.yanneckreiss.mlkittutorial.reports.domain.util.RunOutCalculator
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -62,6 +63,11 @@ internal fun buildHomeState(
         )
     }
 
+    val electricity = summary(UtilityType.ELECTRICITY)
+    val runOut = electricity?.let {
+        RunOutCalculator.outlook(entries.filter { e -> e.detectedUtilityType == UtilityType.ELECTRICITY }, today)
+    }
+
     val active = cylinders.firstOrNull { it.isActive }
     val gas = active?.let { GasSummary(it, GasProjection.project(it, cylinders, today)) }
 
@@ -73,9 +79,11 @@ internal fun buildHomeState(
 
     return HomeUiState(
         loading = false,
-        electricity = summary(UtilityType.ELECTRICITY),
+        electricity = electricity,
+        electricityRunOut = runOut,
         water = summary(UtilityType.WATER),
         gas = gas,
         recent = recent,
+        today = today,
     )
 }
