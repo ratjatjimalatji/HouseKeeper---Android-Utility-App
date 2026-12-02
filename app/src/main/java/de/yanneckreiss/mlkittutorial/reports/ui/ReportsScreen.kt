@@ -7,6 +7,9 @@ import androidx.compose.material.icons.filled.Insights
 import de.yanneckreiss.mlkittutorial.ui.components.shortName
 import de.yanneckreiss.mlkittutorial.ui.components.HkEmpty
 import de.yanneckreiss.mlkittutorial.ui.components.HkCard
+import de.yanneckreiss.mlkittutorial.ui.components.HkSkeletonListRow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import de.yanneckreiss.mlkittutorial.ui.components.HkBadgeTone
 import de.yanneckreiss.mlkittutorial.ui.components.HkBadge
 import android.annotation.SuppressLint
@@ -118,7 +121,8 @@ fun ReportsScreen(
                 ReportStatGrid(
                     stats = uiState.stats,
                     utility = uiState.selectedUtility,
-                    month = uiState.selectedMonth
+                    month = uiState.selectedMonth,
+                    loading = uiState.isLoading
                 )
             }
 
@@ -129,7 +133,8 @@ fun ReportsScreen(
                 DailyUsageChart(
                     usage = uiState.dailyUsage,
                     utility = uiState.selectedUtility,
-                    month = uiState.selectedMonth
+                    month = uiState.selectedMonth,
+                    loading = uiState.isLoading
                 )
             }
 
@@ -158,7 +163,18 @@ fun ReportsScreen(
             }
 
             val loggedPoints = uiState.graphPoints.filter { it.isLoggedReading }
-            if (loggedPoints.isEmpty()) {
+            if (uiState.isLoading) {
+                item {
+                    HkCard(
+                        contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier.semantics { contentDescription = "Loading readings" }
+                    ) {
+                        HkSkeletonListRow(showDivider = true)
+                        HkSkeletonListRow(showDivider = true)
+                        HkSkeletonListRow()
+                    }
+                }
+            } else if (loggedPoints.isEmpty()) {
                 item {
                     HkCard(contentPadding = PaddingValues(0.dp)) {
                         HkEmpty(

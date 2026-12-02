@@ -43,13 +43,15 @@ class ReportsViewModel @Inject constructor(
     val selectedMonth: MonthOption
         get() = _selectedMonth.value
 
-    private val _rawEntries = MutableStateFlow<List<Entry>>(emptyList())
+    /** null until Room's first emission, so the screen shows skeletons instead of "no readings". */
+    private val _rawEntries = MutableStateFlow<List<Entry>?>(null)
 
     val uiState: StateFlow<ReportsUiState> = combine(
         _selectedUtility,
         _selectedMonth,
         _rawEntries
-    ) { utility, month, entries ->
+    ) { utility, month, loaded ->
+        val entries = loaded.orEmpty()
         val filteredEntries = entries.filter { entry ->
             entry.detectedUtilityType == utility
         }
@@ -73,27 +75,21 @@ class ReportsViewModel @Inject constructor(
             loggedReadingsCount = loggedCount,
             averageDailyUnits = avgDaily,
             peakDayUnits = peakDaily,
-            isLoading = false,
+            isLoading = loaded == null,
             dailyUsage = DailyUsageCalculator.calculate(filteredEntries, month.year, month.month, today),
             stats = ReportStatsCalculator.calculate(filteredEntries, month.year, month.month, today, month.isCurrentMonth)
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = ReportsUiState()
+        initialValue = ReportsUiState(isLoading = true)
     )
 
     init {
         viewModelScope.launch {
-            entryRepository.getAllEntries().collect { list ->
-                if (list.isEmpty()) {
-                    val sampleData = generateSampleHistoricalEntries()
-                    entryRepository.insertList(sampleData)
-                    _rawEntries.value = sampleData
-                } else {
-                    _rawEntries.value = list
-                }
-            }
+            // Only the household's own readings: no sample data, even when the database is empty
+            // (progress 8.12), so first run and "not enough data" states stay honest.
+            entryRepository.getAllEntries().collect { _rawEntries.value = it }
         }
     }
 
@@ -150,53 +146,6 @@ class ReportsViewModel @Inject constructor(
                 12 -> "December"
                 else -> "Month"
             }
-        }
-
-        private fun generateSampleHistoricalEntries(): List<Entry> {
-            val list = mutableListOf<Entry>()
-            // Generate sample readings across past months for Water, Electricity, and Propane
-            val utilityConfigs = listOf(
-                Triple("Water [L]", 125000.0, 220.0),
-                Triple("Electricity [kWh]", 2400.0, 14.0),
-                Triple("Propane Gas [kg]", 18.0, 0.6)
-            )
-
-            var idCounter = 1000
-            for ((desc, baseReading, avgStep) in utilityConfigs) {
-                var currentReading = baseReading
-                // Create entries for October, September, August 2026
-                val monthDates = listOf(
-                    Triple(2026, 10, listOf(3, 8, 15, 22, 28)),
-                    Triple(2026, 9, listOf(2, 9, 16, 23, 30)),
-                    Triple(2026, 8, listOf(4, 11, 18, 25))
-                )
-
-                for ((y, m, days) in monthDates) {
-                    val monthKey = "$y-${m.toString().padStart(2, '0')}"
-                    for (day in days) {
-                        val prev = currentReading
-                        val step = avgStep * (0.8 + (day % 4) * 0.15)
-                        currentReading += step * 6 // 6 days between readings
-                        val dateStr = "$y-${m.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}"
-
-                        list.add(
-                            Entry(
-                                id = idCounter++,
-                                date = dateStr,
-                                monthKey = monthKey,
-                                meterReading = currentReading,
-                                previousReadingValue = prev,
-                                unitsConsumedSinceLastVisit = currentReading - prev,
-                                daysElapsedSinceLastReading = 6,
-                                weatherScore = 25.0 + (day % 3) * 5,
-                                temperatureCelsius = 18.0 + (day % 4),
-                                description = desc
-                            )
-                        )
-                    }
-                }
-            }
-            return list
         }
     }
 }
