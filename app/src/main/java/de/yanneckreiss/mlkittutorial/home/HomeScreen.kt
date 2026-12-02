@@ -63,10 +63,11 @@ fun HomeScreen(
     onScanWater: () -> Unit,
     onOpenGas: () -> Unit,
     onOpenUsage: (UtilityType) -> Unit,
+    onTopUp: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeContent(state, onScanElectricity, onScanWater, onOpenGas, onOpenUsage)
+    HomeContent(state, onScanElectricity, onScanWater, onOpenGas, onOpenUsage, onTopUp)
 }
 
 @Composable
@@ -76,6 +77,7 @@ internal fun HomeContent(
     onScanWater: () -> Unit,
     onOpenGas: () -> Unit,
     onOpenUsage: (UtilityType) -> Unit,
+    onTopUp: () -> Unit,
 ) {
     Column(
         Modifier
@@ -88,7 +90,7 @@ internal fun HomeContent(
             // No early returns in here: return@Column breaks Compose 1.5's group stack (crash).
             when {
                 state.loading -> HomeLoading()
-                else -> HomeLoaded(state, onScanElectricity, onScanWater, onOpenGas, onOpenUsage)
+                else -> HomeLoaded(state, onScanElectricity, onScanWater, onOpenGas, onOpenUsage, onTopUp)
             }
         }
     }
@@ -101,6 +103,7 @@ private fun HomeLoaded(
     onScanWater: () -> Unit,
     onOpenGas: () -> Unit,
     onOpenUsage: (UtilityType) -> Unit,
+    onTopUp: () -> Unit,
 ) {
     // 1.1 Utility tiles
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -143,7 +146,7 @@ private fun HomeLoaded(
         // 1.2 Electricity run-out hero
         val runOut = state.electricityRunOut
         if (runOut != null && state.today != null) {
-            RunOutCard(runOut, state.today, onOpenDetails = { onOpenUsage(UtilityType.ELECTRICITY) }, onTopUp = onScanElectricity, modifier = Modifier.padding(top = 10.dp))
+            RunOutCard(runOut, state.today, onOpenDetails = { onOpenUsage(UtilityType.ELECTRICITY) }, onTopUp = onTopUp, modifier = Modifier.padding(top = 10.dp))
         }
         HomeRows(state, onOpenGas, onOpenUsage)
     }
@@ -262,18 +265,33 @@ private fun MiniBar(fraction: Float, color: Color) {
 
 @Composable
 private fun ActivityRow(item: ActivityItem, showDivider: Boolean) {
-    val unit = item.utility.defaultUnit
+    val (title, supporting) = activityText(item)
     HkListRow(
-        title = "You logged ${formatMeter(item.value)} $unit",
-        supportingText = "${item.utility.displayName} reading",
+        title = title,
+        supportingText = supporting,
         leading = { HkAvatar("You", tone = HkAvatarTone.Amber, size = HkAvatarSize.Small) },
         trailing = { Text(item.whenText, style = HkTheme.type.caption, color = HkTheme.colors.text2) },
         showDivider = showDivider,
         modifier = Modifier.semantics(mergeDescendants = true) {
-            contentDescription = "You logged ${formatMeter(item.value)} $unit, ${item.utility.displayName} reading, ${item.whenText}"
+            contentDescription = "$title, $supporting, ${item.whenText}"
         },
     )
 }
+
+/** Prototype activity copy: "You logged 3 732.8 kWh" / "You topped up 120.0 kWh for R350". */
+internal fun activityText(item: ActivityItem): Pair<String, String> {
+    val unit = item.utility.defaultUnit
+    return if (item.isTopUp) {
+        val paid = item.amountRand?.let { " for R${formatRand(it)}" }.orEmpty()
+        "You topped up ${formatMeter(item.value)} $unit$paid" to "Prepaid electricity"
+    } else {
+        "You logged ${formatMeter(item.value)} $unit" to "${item.utility.displayName} reading"
+    }
+}
+
+/** Rand without cents when whole ("350"), otherwise two decimals ("349.50"). */
+internal fun formatRand(v: Double): String =
+    if (v % 1.0 == 0.0) formatMeter(v).removeSuffix(".0") else String.format(Locale.US, "%,.2f", v).replace(',', ' ')
 
 @Composable
 private fun HomeLoading() {

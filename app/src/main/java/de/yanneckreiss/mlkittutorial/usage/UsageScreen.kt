@@ -81,10 +81,11 @@ fun UsageScreen(
     onScan: (UtilityType) -> Unit,
     /** Opens this utility's reading history; null hides the history icon and "See all". */
     onOpenHistory: ((UtilityType) -> Unit)?,
+    onTopUp: () -> Unit,
     viewModel: UsageViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    UsageContent(state, onNavigateBack, { onScan(state.utility) }, onOpenHistory?.let { open -> { open(state.utility) } })
+    UsageContent(state, onNavigateBack, { onScan(state.utility) }, onOpenHistory?.let { open -> { open(state.utility) } }, onTopUp)
 }
 
 @Composable
@@ -93,6 +94,7 @@ internal fun UsageContent(
     onNavigateBack: () -> Unit,
     onScan: () -> Unit,
     onOpenHistory: (() -> Unit)?,
+    onTopUp: () -> Unit = onScan,
 ) {
     Column(
         Modifier
@@ -110,7 +112,7 @@ internal fun UsageContent(
             if (state.loading || state.month == null || state.dailyUsage == null || state.today == null) {
                 UsageLoading()
             } else {
-                UsageLoaded(state, state.month, state.dailyUsage, onScan, onOpenHistory)
+                UsageLoaded(state, state.month, state.dailyUsage, onScan, onOpenHistory, onTopUp)
             }
         }
     }
@@ -123,10 +125,11 @@ private fun UsageLoaded(
     daily: DailyUsage,
     onScan: () -> Unit,
     onOpenHistory: (() -> Unit)?,
+    onTopUp: () -> Unit,
 ) {
     val unit = state.utility.defaultUnit
     when (val top = state.top) {
-        is UsageTop.RunOut -> RunOutCard(top.estimate, state.today!!, onOpenDetails = null, onTopUp = onScan, unit = unit)
+        is UsageTop.RunOut -> RunOutCard(top.estimate, state.today!!, onOpenDetails = null, onTopUp = onTopUp, unit = unit)
         is UsageTop.NeedsReadings -> NeedsReadingsCard(
             top.needs,
             label = if (state.utility == UtilityType.ELECTRICITY) "Electricity left" else "Daily ${state.utility.displayName.lowercase()} use",

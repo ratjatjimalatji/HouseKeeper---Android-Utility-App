@@ -27,6 +27,19 @@ import de.yanneckreiss.mlkittutorial.reports.ui.ReportsScreen
 import de.yanneckreiss.mlkittutorial.settings.ui.SettingsScreen
 import de.yanneckreiss.mlkittutorial.ui.MainScreen
 import de.yanneckreiss.mlkittutorial.usage.UsageScreen
+import de.yanneckreiss.mlkittutorial.topup.TopUpScreen
+import de.yanneckreiss.mlkittutorial.topup.TopUpUndoViewModel
+import de.yanneckreiss.mlkittutorial.home.formatMeter
+import de.yanneckreiss.mlkittutorial.ui.components.HkSnackbarHost
+import de.yanneckreiss.mlkittutorial.ui.components.HkSnackbarTone
+import de.yanneckreiss.mlkittutorial.ui.components.showHkSnackbar
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import de.yanneckreiss.mlkittutorial.history.ReadingHistoryScreen
 import de.yanneckreiss.mlkittutorial.history.ReadingHistoryViewModel
 import de.yanneckreiss.mlkittutorial.usage.UsageViewModel
@@ -41,6 +54,8 @@ object AppRoutes {
     /** Reading history for one utility: `history/ELECTRICITY` or `history/WATER` (progress 2.10). */
     const val HISTORY = "history/{${ReadingHistoryViewModel.ARG_UTILITY}}"
     fun history(utility: UtilityType) = "history/${utility.name}"
+    /** Log an electricity top-up (progress 2.9). */
+    const val TOP_UP = "top_up"
     const val REPORTS = "reports"
     const val SETTINGS = "settings"
     const val HOUSEHOLD = "household"
@@ -80,9 +95,14 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentTab = TabRoutes[backStackEntry?.destination?.route]
+    // App-level snackbars for actions whose screen closes on success (e.g. a saved top-up).
+    val appSnackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val topUpUndo: TopUpUndoViewModel = hiltViewModel()
 
     Scaffold(
         containerColor = HkTheme.colors.bg,
+        snackbarHost = { HkSnackbarHost(appSnackbar) },
         bottomBar = {
             if (currentTab != null) {
                 HkNavBar(
@@ -105,7 +125,8 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
                 onScanElectricity = { navController.navigate(AppRoutes.ELECTRICITY_CAMERA) },
                 onScanWater = { navController.navigate(AppRoutes.WATER_METER) },
                 onOpenGas = { navController.navigate(AppRoutes.GAS_METER) },
-                onOpenUsage = { navController.navigate(AppRoutes.usage(it)) }
+                onOpenUsage = { navController.navigate(AppRoutes.usage(it)) },
+                onTopUp = { navController.navigate(AppRoutes.TOP_UP) }
             )
         }
 
@@ -116,7 +137,29 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
             UsageScreen(
                 onNavigateBack = { navController.popBackStack() },
                 onScan = { navController.navigate(it.logRoute()) },
-                onOpenHistory = { navController.navigate(AppRoutes.history(it)) }
+                onOpenHistory = { navController.navigate(AppRoutes.history(it)) },
+                onTopUp = { navController.navigate(AppRoutes.TOP_UP) }
+            )
+        }
+
+        composable(AppRoutes.TOP_UP) {
+            TopUpScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onSaved = { topUp ->
+                    navController.popBackStack()
+                    scope.launch {
+                        val result = appSnackbar.showHkSnackbar(
+                            message = "Top-up logged · +${formatMeter(topUp.unitsKwh)} kWh. Run-out date updated.",
+                            actionLabel = "UNDO",
+                            icon = Icons.Default.CheckCircle,
+                            tone = HkSnackbarTone.Success,
+                        )
+                        if (result == SnackbarResult.ActionPerformed) {
+                            topUpUndo.undo(topUp.id)
+                            appSnackbar.showHkSnackbar("Top-up removed")
+                        }
+                    }
+                }
             )
         }
 
