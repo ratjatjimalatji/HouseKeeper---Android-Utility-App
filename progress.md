@@ -49,7 +49,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | # | Feature | Spec | Compose target | Status | PR |
 | --- | --- | --- | --- | --- | --- |
 | 1.1 | Utility tiles (Electricity, Water, Gas) → scanner / gas tracker, with "last logged" ("Just now", "3 h ago", "Yesterday", "28 Oct"; gas "Swapped 30 Nov" / dashed "No cylinder") | 4.3 | `home/HomeScreen.kt` | ✅ | #27 |
-| 1.2 | Electricity run-out hero: days left (red < 3, amber, green ≥ 7), kWh and rate, "lasts until about" date, 20-segment gauge, Log top-up; "Needs N more readings" under 3 readings; skeleton. Prepaid only (meter counts down), from real readings (`RunOutCalculator`); a meter that counts up keeps the electricity row. Log top-up opens the scanner until 2.9. **Buy electricity** waits for a preferred vendor (7.6). | 4.4, 4.6 | `home/RunOutCard.kt`, `reports/domain/util/RunOutCalculator.kt` | ✅ | #29 |
+| 1.2 | Electricity run-out hero: days left (red < 3, amber, green ≥ 7), kWh and rate, "lasts until about" date, 20-segment gauge, Log top-up; "Needs N more readings" under 3 readings; skeleton. Prepaid only (meter counts down), from real readings (`RunOutCalculator`); a meter that counts up keeps the electricity row. Log top-up opens the top-up form (2.9). **Buy electricity** waits for a preferred vendor (7.6). | 4.4, 4.6 | `home/RunOutCard.kt`, `reports/domain/util/RunOutCalculator.kt` | ✅ | #29 |
 | 1.3 | Gas row: mini cylinder in its real colour/size filled to the projected level, colour name, % left, level bar, days left (urgency colour), order-by date | 4.8 | `home/HomeScreen.kt`, `gas/ui/MiniGasCylinder.kt` | ✅ | #27 |
 | 1.4 | Water and electricity rows (last reading, when, recent units/day) ✅ #27. Month cost row ⬜: needs a tariff (meter setup). | 4.4, 4.5 | `home/HomeScreen.kt` | 🟡 | #27 |
 | 1.5 | Recent activity **card** (last 3 readings, "You logged 3 732.8 kWh", when) ✅ #27. Other members, cylinder/top-up events and the full feed wait for households (5.x). | 4.2 | `home/HomeScreen.kt` | 🟡 | #27 |
@@ -68,7 +68,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | 2.6 | Scanner states: scanning, reading found, nothing found (torch, type) | 4.3 | `CameraScreen.kt` | ⬜ | |
 | 2.7 | "Type the reading" prefilled from the scan; live sense checks (lower, far above normal, invalid) via `HkReadingField` status/message | 4.3 | Scanner manual panel in `CameraScreen.kt`. ⚠️ `view/EnterElectricityReading.kt` (`EnterToDoDetails`) is never called: reuse or delete it here. | 🟡 | |
 | 2.8 | Save → snackbar with UNDO | 4.3 | existing | ✅ (PR #3, restyle with 0.10) | |
-| 2.9 | Log a top-up (amount, units, preview of new balance) | 4.3 | new screen | ⬜ | |
+| 2.9 | Log a top-up: amount paid (optional, R), units received (kWh), live preview (NOW / AFTER THIS TOP-UP with ~days and R per kWh), Save with UNDO snackbar. Stored in a new `top_ups` table (Room v2, `MIGRATION_1_2`); top-ups since the last reading add to the run-out balance on Home, Usage and the form; shown in Home activity. Opened from both heroes' Log top-up. | 4.3 | `topup/` | ✅ | #32 |
 | 2.10 | Reading history (`history/{utility}`): Electricity / Water switch, every reading newest first ("Today 16:40", "Wed 28 Oct"), delete behind "Delete this reading?" (Danger "Delete reading", locks while deleting), CSV export from the app bar, empty + loading states. Opened from Usage's history icon and "See all". Old ledger screen and its 8 components deleted (they showed invented projections). Sync badges wait for sync (8.11); the prototype's ad strip isn't built (no ads yet). | 4.3 | `history/ReadingHistoryScreen.kt` | ✅ | #31 |
 | 2.11 | Optional meter photo ("Keep a photo") | 4.3 | new | ⛔ S3 | |
 
@@ -166,7 +166,7 @@ Each screen above is only done when these states are built too.
 | --- | --- | --- | --- |
 | 9.1 | Accounts, onboarding, create/join household | 4.1 | ⛔ spec §9 Q1–2 |
 | 9.2 | API on EC2, database, S3 pre-signed URLs | §6 | ⛔ spec §9 Q1 |
-| 9.3 | Room as offline cache + outbox sync | §6 | ⬜ |
+| 9.3 | Room as offline cache + outbox sync; include `top_ups` (2.9) as well as readings | §6 | ⬜ |
 | 9.4 | FCM push, server-side reminders | 4.6 | ⛔ backend |
 | 9.5 | Rename package/applicationId off `de.yanneckreiss.*` | §7 | ⬜ (before first upload) |
 | 9.6 | One app name (HouseKeeper vs House Check) | §7, §9 Q8 | ⛔ decision |
@@ -179,6 +179,7 @@ Each screen above is only done when these states are built too.
 
 | Date | Change | PR |
 | --- | --- | --- |
+| 2026-12-02 | 2.9 done: log a top-up; new `top_ups` table with the first real Room migration (v1→v2, readings kept); run-out adds top-ups since the last reading. | #32 |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
 | 2026-12-02 | 2.10 and 8.5 done: reading history rebuilt and reachable from Usage; old ledger screen removed. | #31 |
 | 2026-12-02 | 3.1, 3.2, 3.3, 8.3 done: Usage screens for electricity and water; Home rows open them. History links held back (2.10 shows invented numbers). | #30 |
