@@ -114,6 +114,8 @@ The design pages open straight from disk in a browser. There is no build step.
   - Current month shows "Next 7 days"/"Month-end use"; past months show "Per day"/"Month use".
   - Cost stays "—" / "Set a tariff" until meter setup stores a tariff (spec §5). Don't add default prices.
   - `TrendsProjectionEngine` now only builds the logged-readings list; its fixed 4.2% trend and default rates/previous-month totals are gone.
+- **Compose 1.5 gotcha:** never `return@Column` / `return@Row` (early return inside an inline layout lambda) in a composable. It corrupts the composer's group stack and crashes at launch (`ArrayIndexOutOfBoundsException` in `IntStack.peek2`). Split into composables and use `if`/`when`.
+- **Home (`home/`):** `HomeViewModel` combines all readings with `GasCylinderRepository.cylinderHistory` through the pure `buildHomeState` (unit-tested). "Has a cylinder" = an `isActive` cylinder in history (the repository's `activeCylinder` is a default 9 kg one when nothing is saved, so don't use it for that). Rows open Reports until the Usage screens (3.x) exist.
 - `HkTokensTest` checks exact values, WCAG contrast (4.5:1 text, 3:1 utility graphics) and the Material mapping. Keep it passing when changing tokens.
 
 ## Gas cylinder model (keep in sync with `gas/model/GasCylinder.kt`)
@@ -121,7 +123,8 @@ The design pages open straight from disk in a browser. There is no build step.
 - **Sizes** 4 / 9 / 14 / 48 kg, with default durations of 20 / 50 / 85 / 240 days (`CylinderSizeInfoList`). There is **no 19 kg size**.
 - **Drawing heights**: 190 / 225 / 265 / 305 dp (`PropaneGasCylinderComposable`).
 - **Colours** (`DefaultGasCylinderColors`): Propane Red `#D32F2F`, Industrial Blue `#1976D2`, Charcoal Slate `#37474F`, Camping Green `#2E7D32`, Safety Orange `#F57C00`, Steel Silver `#78909C`, Caution Yellow `#FBC02D`, Deep Teal `#00796B`, Plum Purple `#6A1B9A`.
-- **Projection (new, from the prototype):**
+- **Projection (in code: `gas/model/GasProjection.kt`, #27):**
+  - There's no end date on a cylinder: a finished cylinder lasted from its usage start until the next cylinder's usage start.
   - Rate: kg/day = the average of `size ÷ days lasted` over finished cylinders.
   - Level = (size − rate × days in use) ÷ size.
   - Days left = kg left ÷ rate.
@@ -154,6 +157,7 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
 | 2026-11-26 | Merged `docs/issue-7-readme-showcase-screenshots` into `develop` (PR #10) as the baseline before the redesign. |
+| 2026-12-02 | Home rebuilt in slices: this PR has tiles, rows, activity and first run; the electricity run-out hero (1.2) is next. Until the hero exists, electricity gets a row like water. Activity is the user's own readings only ("You") until households exist. |
 | 2026-12-01 | Stat grid built from real readings. Confidence thresholds (3/6/10 readings this month) chosen to match the prototype's examples (14 → high, 6 → medium, 2 → low/none); cost waits for a tariff instead of using a default price. |
 | 2026-12-01 | Bar chart built from real readings only. The old line graph's in-between days were invented (a `variationFactor` zigzag), which the design forbids, so the chart doesn't reuse `TrendsProjectionEngine.generateReportGraphPoints`; the engine still feeds the stat cards until 0.15/8.2. |
 | 2026-12-01 | Bottom nav built. The user chose a **placeholder Household tab** ("Households are coming", no fake data) over dropping or disabling it, so the bar matches the design now; the real screen replaces it in 5.x. Home's settings gear was removed because Settings is a tab. |
