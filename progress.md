@@ -49,7 +49,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | # | Feature | Spec | Compose target | Status | PR |
 | --- | --- | --- | --- | --- | --- |
 | 1.1 | Utility tiles (Electricity, Water, Gas) → scanner / gas tracker, with "last logged" ("Just now", "3 h ago", "Yesterday", "28 Oct"; gas "Swapped 30 Nov" / dashed "No cylinder") | 4.3 | `home/HomeScreen.kt` | ✅ | #27 |
-| 1.2 | Electricity run-out hero: countdown, urgency colour, gauge, Buy / Top-up | 4.4, 4.6 | new `RunOutCard` | ⬜ | |
+| 1.2 | Electricity run-out hero: days left (red < 3, amber, green ≥ 7), kWh and rate, "lasts until about" date, 20-segment gauge, Log top-up; "Needs N more readings" under 3 readings; skeleton. Prepaid only (meter counts down), from real readings (`RunOutCalculator`); a meter that counts up keeps the electricity row. Log top-up opens the scanner until 2.9. **Buy electricity** waits for a preferred vendor (7.6). | 4.4, 4.6 | `home/RunOutCard.kt`, `reports/domain/util/RunOutCalculator.kt` | ✅ | #29 |
 | 1.3 | Gas row: mini cylinder in its real colour/size filled to the projected level, colour name, % left, level bar, days left (urgency colour), order-by date | 4.8 | `home/HomeScreen.kt`, `gas/ui/MiniGasCylinder.kt` | ✅ | #27 |
 | 1.4 | Water and electricity rows (last reading, when, recent units/day) ✅ #27. Month cost row ⬜: needs a tariff (meter setup). | 4.4, 4.5 | `home/HomeScreen.kt` | 🟡 | #27 |
 | 1.5 | Recent activity **card** (last 3 readings, "You logged 3 732.8 kWh", when) ✅ #27. Other members, cylinder/top-up events and the full feed wait for households (5.x). | 4.2 | `home/HomeScreen.kt` | 🟡 | #27 |
@@ -138,6 +138,7 @@ Rework of the existing `GasCylinderTrackerScreen`. Keep its behaviour and change
 | 7.3 | Anomaly notifications (local worker) | 4.6 | `worker/UtilityAnomalyWorker.kt` | ✅ (moves server-side later) | |
 | 7.4 | Settings: profile, app, scanner model radios with download progress, privacy, delete account dialog. Download bar restyled (#19). ⚠️ On the emulator the download stays at "Downloading… 0%"; check `OcrModelManager` progress reporting. | 4.9 | `settings/ui/SettingsScreen.kt` | 🟡 | #19 |
 | 7.5 | OCR model download + selection | 4.9 | `ocr/OcrModelManager.kt` | ✅ (PR #4) | |
+| 7.6 | Preferred prepaid vendor (bank app, retailer or site) for the critical hero's **Buy electricity** button and the buy reminder | spec › Buy electricity shortcut | new setting | ⬜ | |
 
 ## 8. Empty, loading and offline states
 
@@ -179,6 +180,7 @@ Each screen above is only done when these states are built too.
 | Date | Change | PR |
 | --- | --- | --- |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
+| 2026-12-02 | 1.2 done: electricity run-out hero from real prepaid readings. Added 7.6 (preferred vendor for Buy electricity). | #29 |
 | 2026-12-02 | 8.12 done: no more sample readings; Reports shows a loading state. Added 8.13 (seeded rows on existing installs). | #28 |
 | 2026-12-02 | Home rebuilt: tiles, gas/electricity/water rows, recent activity, first run, loading. Gas projection (6.6) in code. Found sample-data seeding (8.12). | #27 |
 | 2026-12-01 | 0.15 done: stat grid from real readings; Reports no longer shows invented numbers (8.2). | #26 |

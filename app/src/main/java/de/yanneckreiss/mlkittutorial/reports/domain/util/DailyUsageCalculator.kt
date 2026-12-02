@@ -88,21 +88,25 @@ object DailyUsageCalculator {
 
     internal data class Interval(val start: LocalDate, val end: LocalDate, val rate: Double)
 
+    /** One value per date, oldest first; the last reading of a day wins. Unparseable dates are dropped. */
+    internal fun dailyReadings(readings: List<Entry>): List<Pair<LocalDate, Double>> = readings
+        .mapNotNull { e -> runCatching { LocalDate.parse(e.date) }.getOrNull()?.let { it to e } }
+        .sortedWith(compareBy({ it.first }, { it.second.timestamp }, { it.second.id }))
+        .associate { it.first to it.second.meterReading } // later entries on a day overwrite earlier
+        .toList()
+
+    /** True when most changes go down (a prepaid meter counting units left). */
+    internal fun countsDown(byDay: List<Pair<LocalDate, Double>>): Boolean {
+        val pairs = byDay.zipWithNext()
+        return pairs.count { (a, b) -> b.second < a.second } > pairs.count { (a, b) -> b.second > a.second }
+    }
+
     /** Usage intervals between consecutive readings on different dates (last reading of a day wins). */
     internal fun intervals(readings: List<Entry>): List<Interval> {
-        val byDay = readings
-            .mapNotNull { e -> runCatching { LocalDate.parse(e.date) }.getOrNull()?.let { it to e } }
-            .sortedWith(compareBy({ it.first }, { it.second.timestamp }, { it.second.id }))
-            .associate { it.first to it.second.meterReading } // later entries on a day overwrite earlier
-            .toList()
+        val byDay = dailyReadings(readings)
         if (byDay.size < 2) return emptyList()
-
-        val pairs = byDay.zipWithNext()
-        val down = pairs.count { (a, b) -> b.second < a.second }
-        val up = pairs.count { (a, b) -> b.second > a.second }
-        val countsDown = down > up
-
-        return pairs.mapNotNull { (a, b) ->
+        val countsDown = countsDown(byDay)
+        return byDay.zipWithNext().mapNotNull { (a, b) ->
             val days = a.first.daysUntil(b.first)
             val used = if (countsDown) a.second - b.second else b.second - a.second
             if (days <= 0 || used < 0) null else Interval(a.first, b.first, used / days)

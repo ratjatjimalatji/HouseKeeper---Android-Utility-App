@@ -54,7 +54,7 @@ import kotlin.math.roundToInt
 
 /**
  * Home dashboard (prototype `#home`, `#eHome`): three tiles to log a reading, the gas and
- * meter rows, and recent activity in a card. The electricity run-out hero (1.2), household
+ * electricity run-out hero, the meter rows, and recent activity in a card. The household
  * switcher (1.6) and offline banner (1.7) come later.
  */
 @Composable
@@ -140,6 +140,11 @@ private fun HomeLoaded(
             )
         }
     } else {
+        // 1.2 Electricity run-out hero
+        val runOut = state.electricityRunOut
+        if (runOut != null && state.today != null) {
+            RunOutCard(runOut, state.today, onOpenDetails = onOpenReports, onTopUp = onScanElectricity, modifier = Modifier.padding(top = 10.dp))
+        }
         HomeRows(state, onOpenGas, onOpenReports)
     }
 }
@@ -149,7 +154,10 @@ private fun HomeRows(state: HomeUiState, onOpenGas: () -> Unit, onOpenReports: (
     // 1.3 / 1.4 Meter rows
     val rows = buildList<@Composable (Boolean) -> Unit> {
         add { divider -> GasRow(state.gas, onOpenGas, divider) }
-        state.electricity?.let { s -> add { divider -> MeterRow(s, onOpenReports, divider) } }
+        // The hero replaces the electricity row (prototype `#home`); a meter that counts up keeps it.
+        if (state.electricityRunOut == null) {
+            state.electricity?.let { s -> add { divider -> MeterRow(s, onOpenReports, divider) } }
+        }
         state.water?.let { s -> add { divider -> MeterRow(s, onOpenReports, divider) } }
     }
     HkCard(Modifier.padding(top = 10.dp), contentPadding = PaddingValues(0.dp)) {
@@ -273,6 +281,7 @@ private fun HomeLoading() {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             repeat(3) { HkSkeletonTile(Modifier.weight(1f)) }
         }
+        RunOutCardSkeleton(Modifier.padding(top = 10.dp))
         HkCard(Modifier.padding(top = 10.dp), contentPadding = PaddingValues(0.dp)) {
             HkSkeletonListRow(showDivider = true)
             HkSkeletonListRow(titleWidth = 100.dp, supportingWidth = 140.dp, showDivider = true)

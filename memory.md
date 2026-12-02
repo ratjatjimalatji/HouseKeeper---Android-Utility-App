@@ -116,6 +116,12 @@ The design pages open straight from disk in a browser. There is no build step.
   - `TrendsProjectionEngine` now only builds the logged-readings list; its fixed 4.2% trend and default rates/previous-month totals are gone.
 - **Compose 1.5 gotcha:** never `return@Column` / `return@Row` (early return inside an inline layout lambda) in a composable. It corrupts the composer's group stack and crashes at launch (`ArrayIndexOutOfBoundsException` in `IntStack.peek2`). Split into composables and use `if`/`when`.
 - **Home (`home/`):** `HomeViewModel` combines all readings with `GasCylinderRepository.cylinderHistory` through the pure `buildHomeState` (unit-tested). "Has a cylinder" = an `isActive` cylinder in history (the repository's `activeCylinder` is a default 9 kg one when nothing is saved, so don't use it for that). Rows open Reports until the Usage screens (3.x) exist.
+- **Run-out hero (`home/RunOutCard.kt`, `RunOutCalculator`):**
+  - Prepaid only: shown when the electricity meter counts down (same majority rule as the bar chart). A meter that counts up isn't prepaid, so Home keeps the plain electricity row. With a hero, the electricity row is hidden (prototype `#home`).
+  - Needs 3 readings on different days; before that the hero says "Needs N more readings" with an `n of 3` bar.
+  - Rate = usage over the newest intervals adding up to at least 7 days (top-ups skipped). Units left today = last reading − rate × days since it, never below 0; when it hits 0 the caption says "Probably ran out around …". Readings 2+ days old add "Estimated from your 28 Oct reading · scan to update".
+  - Urgency: < 3 days danger number + gas-red gauge; ≥ 7 success; otherwise electricity amber. Gauge = round(days ÷ 14 × 20), 1–20 segments.
+  - "Log top-up" opens the electricity scanner until the top-up flow (2.9) exists. "Buy electricity" isn't shown until there's a preferred vendor (7.6).
 - `HkTokensTest` checks exact values, WCAG contrast (4.5:1 text, 3:1 utility graphics) and the Material mapping. Keep it passing when changing tokens.
 
 ## Gas cylinder model (keep in sync with `gas/model/GasCylinder.kt`)
@@ -158,6 +164,7 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
 | 2026-11-26 | Merged `docs/issue-7-readme-showcase-screenshots` into `develop` (PR #10) as the baseline before the redesign. |
+| 2026-12-02 | Run-out hero built for prepaid meters only, from real readings, with the estimate aged by the days since the last reading. "Buy electricity" is left out until a vendor setting exists, rather than a button that only shows a message. |
 | 2026-12-02 | Removed sample-data seeding (8.12) instead of limiting it to debug builds (9.7): it hid the first-run state and mixed made-up readings into real history. Existing seeded rows are left alone; deleting them needs the user's call (8.13). |
 | 2026-12-02 | Home rebuilt in slices: this PR has tiles, rows, activity and first run; the electricity run-out hero (1.2) is next. Until the hero exists, electricity gets a row like water. Activity is the user's own readings only ("You") until households exist. |
 | 2026-12-01 | Stat grid built from real readings. Confidence thresholds (3/6/10 readings this month) chosen to match the prototype's examples (14 → high, 6 → medium, 2 → low/none); cost waits for a tariff instead of using a default price. |
