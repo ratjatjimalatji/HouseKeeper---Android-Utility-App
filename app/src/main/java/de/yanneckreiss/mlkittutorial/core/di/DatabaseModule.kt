@@ -1,9 +1,9 @@
 package de.yanneckreiss.mlkittutorial.core.di
 
 import android.content.Context
-import androidx.room.Room
 import de.yanneckreiss.mlkittutorial.core.database.AppDatabase
 import de.yanneckreiss.mlkittutorial.entry.data.local.EntryDao
+import de.yanneckreiss.mlkittutorial.topup.data.TopUpDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -18,13 +18,7 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase {
-        return Room.databaseBuilder(
-            context,
-            AppDatabase::class.java,
-            "task_database"
-        )
-        .fallbackToDestructiveMigration()
-        .build()
+        return AppDatabase.build(context)
     }
 
     @Provides
@@ -32,4 +26,8 @@ object DatabaseModule {
     fun provideEntryDao(database: AppDatabase): EntryDao {
         return database.entryDao()
     }
+
+    @Provides
+    @Singleton
+    fun provideTopUpDao(database: AppDatabase): TopUpDao = database.topUpDao()
 }
