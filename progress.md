@@ -48,11 +48,11 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 
 | # | Feature | Spec | Compose target | Status | PR |
 | --- | --- | --- | --- | --- | --- |
-| 1.1 | Utility tiles (Electricity, Water, Gas) → scanner / gas tracker, with "last logged" (`HkUtilityTile` ready, #18) | 4.3 | `MeterSelectionScreen.kt` | 🟡 | |
+| 1.1 | Utility tiles (Electricity, Water, Gas) → scanner / gas tracker, with "last logged" ("Just now", "3 h ago", "Yesterday", "28 Oct"; gas "Swapped 30 Nov" / dashed "No cylinder") | 4.3 | `home/HomeScreen.kt` | ✅ | #27 |
 | 1.2 | Electricity run-out hero: countdown, urgency colour, gauge, Buy / Top-up | 4.4, 4.6 | new `RunOutCard` | ⬜ | |
-| 1.3 | Gas row: real cylinder (colour, size, level), days left, order-by date | 4.8 | uses `PropaneGasCylinderComposable` (mini) | ⬜ | |
-| 1.4 | Water row and month cost row | 4.4, 4.5 | new | ⬜ | |
-| 1.5 | Recent activity **card** (avatar, action, value, when; last 3; opens feed) | 4.2 | new `ActivityCard` | ⬜ | |
+| 1.3 | Gas row: mini cylinder in its real colour/size filled to the projected level, colour name, % left, level bar, days left (urgency colour), order-by date | 4.8 | `home/HomeScreen.kt`, `gas/ui/MiniGasCylinder.kt` | ✅ | #27 |
+| 1.4 | Water and electricity rows (last reading, when, recent units/day) ✅ #27. Month cost row ⬜: needs a tariff (meter setup). | 4.4, 4.5 | `home/HomeScreen.kt` | 🟡 | #27 |
+| 1.5 | Recent activity **card** (last 3 readings, "You logged 3 732.8 kWh", when) ✅ #27. Other members, cylinder/top-up events and the full feed wait for households (5.x). | 4.2 | `home/HomeScreen.kt` | 🟡 | #27 |
 | 1.6 | Household switcher in the app bar (sheet) | 4.2 | new | ⛔ backend | |
 | 1.7 | Offline / syncing banner | 4.3, §6 | new | ⛔ backend | |
 
@@ -118,7 +118,7 @@ Rework of the existing `GasCylinderTrackerScreen`. Keep its behaviour and change
 | 6.3 | **Projected gas level** on the drawing (faded empty part + dashed line) | 4.8 | `PropaneGasCylinderComposable.kt` add `level` | ⬜ | |
 | 6.4 | Side panel: days left (urgency colour), % and kg left, empty date | 4.8 | `GasCylinderTrackerScreen.kt` | ⬜ | |
 | 6.5 | 14-day "gas left" projection bars (today in cylinder colour) | 4.8 | new | ⬜ | |
-| 6.6 | Projection from **past cylinders' kg/day** (average of size ÷ days lasted; default from `CylinderSizeInfoList`) | 4.8 | `GasCylinder.kt` / `GasCylinderViewModel.kt` | ⬜ | |
+| 6.6 | Projection from **past cylinders' kg/day** (average of size ÷ days lasted; a finished cylinder lasts until the next one's start; default from `CylinderSizeInfoList`) | 4.8 | `gas/model/GasProjection.kt` | ✅ (used on Home; tracker panel is 6.4) | #27 |
 | 6.7 | Details card: Status segmented (Active / Used up) | 4.8 | `DynamicColorPaletteSection` | ✅ | #16 |
 | 6.8 | Size options with mini cylinders at real proportions in the chosen colour | 4.8 | `DynamicColorPaletteSection` | 🟡 restyle | |
 | 6.9 | Colour swatch row (9 colours, Text-coloured selection ring) + tap cylinder to cycle | 4.8 | `DynamicColorPaletteSection` | 🟡 restyle | |
@@ -145,7 +145,7 @@ Each screen above is only done when these states are built too.
 
 | # | State | Prototype key | Status |
 | --- | --- | --- | --- |
-| 8.1 | New household · Home ("Log your first reading") | `#eHome` | ⬜ |
+| 8.1 | New household · Home ("Log your first reading") | `#eHome` | ✅ #27 (see 8.12) |
 | 8.2 | Reports · not enough data (stat grid shows "—"). Done: stat grid shows "—" + "Not enough data" / "Needs 3 readings" (#26), chart shows "Not enough readings yet" (#25), list shows `HkEmpty` (#22). | `#eReports` | ✅ |
 | 8.3 | Usage · needs 2 more readings | `#eUsage` | ⬜ |
 | 8.4 | Household · only you | `#eHouse` | ⬜ |
@@ -156,6 +156,7 @@ Each screen above is only done when these states are built too.
 | 8.9 | Scanner · can't find a reading | `#eScan` | ⬜ |
 | 8.10 | Loading skeletons (Home, Reports, Household). Building blocks ready in 0.9 (#19); wire up per screen. | Data → Loading | ⬜ |
 | 8.11 | Offline save → "waiting to sync" → synced | Network → Offline | ⛔ backend |
+| 8.12 | Remove sample-data seeding: `ReportsViewModel` inserts fake readings into an empty database, so a new user loses the first-run state (8.1) once Reports opens, and sees made-up history. | — | ⬜ |
 
 ## 9. Platform & Play Store (from the spec, not in the prototype)
 
@@ -177,6 +178,7 @@ Each screen above is only done when these states are built too.
 | Date | Change | PR |
 | --- | --- | --- |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
+| 2026-12-02 | Home rebuilt: tiles, gas/electricity/water rows, recent activity, first run, loading. Gas projection (6.6) in code. Found sample-data seeding (8.12). | #27 |
 | 2026-12-01 | 0.15 done: stat grid from real readings; Reports no longer shows invented numbers (8.2). | #26 |
 | 2026-12-01 | 0.14 done: daily bar chart on Reports from real readings; line graph and its invented trend points removed. | #25 |
 | 2026-12-01 | 0.13 done: bottom nav with Scan FAB; Household placeholder tab (user's choice). | #24 |
