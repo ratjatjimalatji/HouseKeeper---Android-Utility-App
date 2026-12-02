@@ -113,11 +113,11 @@ Rework of the existing `GasCylinderTrackerScreen`. Keep its behaviour and change
 
 | # | Feature | Spec | Compose target | Status | PR |
 | --- | --- | --- | --- | --- | --- |
-| 6.1 | Carousel: page 1 = dashed new cylinder; opens on the **active** cylinder; arrows + dots | 4.8 | `GasCylinderTrackerScreen.kt` (`CylinderHeroVisualCard`) | 🟡 | |
-| 6.2 | Cylinder drawing in its own colour, **height by size** (4/9/14/48 → 190/225/265/305) | 4.8 | `PropaneGasCylinderComposable.kt` | ✅ (restyle decal) | |
-| 6.3 | **Projected gas level** on the drawing (faded empty part + dashed line) | 4.8 | `PropaneGasCylinderComposable.kt` add `level` | ⬜ | |
-| 6.4 | Side panel: days left (urgency colour), % and kg left, empty date | 4.8 | `GasCylinderTrackerScreen.kt` | ⬜ | |
-| 6.5 | 14-day "gas left" projection bars (today in cylinder colour) | 4.8 | new | ⬜ | |
+| 6.1 | Carousel: page 1 = dashed new cylinder; opens on the **active** cylinder (active first, then newest); status badge, arrows + "2/3", dots | 4.8 | `GasCylinderTrackerScreen.kt` (`CylinderHeroVisualCard`) | ✅ | #34 |
+| 6.2 | Cylinder drawing in its own colour, **height by size** (4/9/14/48 → 190/225/265/305); new-cylinder decal and dashed outline in amber with the size | 4.8 | `PropaneGasCylinderComposable.kt` | ✅ | #34 |
+| 6.3 | **Projected gas level** on the drawing (faded empty part + dashed line) | 4.8 | `PropaneGasCylinderComposable.kt` `level` | ✅ | #34 |
+| 6.4 | Side panel: days left (urgency colour), % and kg left, empty date, past cylinders; new = "Starts full" + runs-out date; used up = "Lasted" + kg/day | 4.8 | `GasCylinderTrackerScreen.kt`, `GasHeroPanels` | ✅ | #34 |
+| 6.5 | 14-day "gas left" projection bars (today in cylinder colour) | 4.8 | `GasLeftChart` on `HkBarChart` | ✅ | #34 |
 | 6.6 | Projection from **past cylinders' kg/day** (average of size ÷ days lasted; a finished cylinder lasts until the next one's start; default from `CylinderSizeInfoList`) | 4.8 | `gas/model/GasProjection.kt` | ✅ (used on Home; tracker panel is 6.4) | #27 |
 | 6.7 | Details card: Status segmented (Active / Used up) | 4.8 | `DynamicColorPaletteSection` | ✅ | #16 |
 | 6.8 | Size options with mini cylinders at real proportions in the chosen colour | 4.8 | `DynamicColorPaletteSection` | 🟡 restyle | |
@@ -179,6 +179,7 @@ Each screen above is only done when these states are built too.
 
 | Date | Change | PR |
 | --- | --- | --- |
+| 2026-12-02 | 6.1–6.5 done: gas tracker hero with the projected level on the cylinder, side panel and 14-day bars. Fixed a first save archiving the unsaved default cylinder. | #34 |
 | 2026-12-02 | 2.9 done: log a top-up; new `top_ups` table with the first real Room migration (v1→v2, readings kept); run-out adds top-ups since the last reading. | #32 |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
 | 2026-12-02 | 2.10 and 8.5 done: reading history rebuilt and reachable from Usage; old ledger screen removed. | #31 |

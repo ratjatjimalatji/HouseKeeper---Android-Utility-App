@@ -207,7 +207,12 @@ class GasCylinderViewModel @Inject constructor(
                 repository.logFinishedCylinder(current)
             }
         } else {
-            if (current.isActive) {
+            // With nothing saved yet, the repository's active cylinder is only a default. Swapping
+            // would archive it as a finished cylinder that never existed and skew kg/day.
+            val hasSavedActive = repository.cylinderHistory.value.any { it.id == repository.activeCylinder.value.id }
+            if (current.isActive && !hasSavedActive) {
+                repository.saveActiveCylinder(current)
+            } else if (current.isActive) {
                 repository.logNewExchange(current)
             } else {
                 repository.logFinishedCylinder(current)
