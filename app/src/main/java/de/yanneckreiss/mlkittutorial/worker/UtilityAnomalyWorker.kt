@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
-import androidx.room.Room
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -29,11 +28,7 @@ class UtilityAnomalyWorker(
 
     override suspend fun doWork(): Result {
         return try {
-            val db = Room.databaseBuilder(
-                context,
-                AppDatabase::class.java,
-                "task_database"
-            ).fallbackToDestructiveMigration().build()
+            val db = AppDatabase.build(context)
 
             val recentEntries = db.entryDao().getRecentEntries(50)
             val anomalies = AnomalyDetector.detectAnomalies(recentEntries)

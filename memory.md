@@ -32,7 +32,7 @@ The design pages open straight from disk in a browser. There is no build step.
 - **Gas cylinders always appear in their own colour and size proportions**, including list rows and the Home gas row. Never use a generic gas icon for a cylinder.
 - **Report stats**: next 7 days with a confidence badge, month-end use, month-end cost, and what it's based on.
 - **Every screen designs its empty, loading and error states.** An empty state says what's missing and why it matters, and gives one action.
-- **Undo over confirm.** Saves show a snackbar with UNDO. Only irreversible actions open a confirmation dialog, and its button names the action.
+- **Undo over confirm.** Saves show a snackbar with UNDO. When the screen closes on save (top-up), the snackbar is shown by the app-level `HkSnackbarHost` in `AppNavHost`'s Scaffold, and UNDO goes through an activity-scoped ViewModel. Only irreversible actions open a confirmation dialog, and its button names the action.
 
 ## Utility types (`entry/data/local/UtilityType.kt`)
 
@@ -167,6 +167,8 @@ The design pages open straight from disk in a browser. There is no build step.
 - The app is still branded "House Check". The final name is an open decision (spec §9 Q8).
 - **Unreachable code:** `EnterToDoDetails` in `view/EnterElectricityReading.kt` is never called (progress 2.7). The old `EntriesHistoryScreen` ledger and its components were deleted in #31.
 - **No sample data, in any build** (#28). Screens show the household's own readings or their empty state. `ReportsViewModel` used to insert ~42 fake readings (ids 1000–1041, Aug–Oct 2026) into an empty database; installs that opened Reports before #28 still have them (progress 8.13). The emulator's Home data is that seed, not real readings. `IEntryRepository.seedSampleData()` / `EntryViewModel.seedDemoData()` are leftover no-ops.
+- **Room schema changes need a hand-written `Migration`** (#32). The database is version 2 (`top_ups` added by `MIGRATION_1_2`). There is no `fallbackToDestructiveMigration` any more, because it would wipe every reading. Open the database only through `AppDatabase.build(context)` (Hilt and the anomaly worker both do), bump the version, add the migration there, and copy the `CREATE TABLE` SQL Room expects exactly.
+- **Top-ups** (`topup/data/TopUp.kt`, table `top_ups`: date, timestamp, `units_kwh`, nullable `amount_rand`) are electricity only. They are separate from readings, so a prepaid meter's jump up isn't counted as use. `RunOutCalculator.outlook(readings, today, topUps)` steps from the last reading through each later top-up to today at the recent rate, never below 0, so a top-up after running out starts from 0. A top-up on the last reading's day counts if logged after that reading, or if the reading has no time.
 - Backend features (accounts, households, sync, push, AI suggestions, supplier orders) are blocked on spec §9 Q1–Q5. Build the UI against fake repositories behind interfaces so it can be wired up later.
 
 ## Decision log
@@ -198,3 +200,4 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-30 | Design tokens in Compose: light only, no dynamic colour, Material `primary` = amber text and `primaryContainer` = amber fill, Roboto Mono bundled as static files. Success darkened to `#1C7943` in `hk.css` first, for AA. |
 | 2026-11-30 | Removed natural gas as a utility. Gas means LPG cylinders only. Legacy gas descriptions map to Propane, and sample data seeds Water instead (PR: feature/remove-natural-gas-utility). |
 | 2026-11-29 | `design/prototype.html` (+ design system) is the source of truth for UI and behaviour. The spec guides scope and rules. `/advisor` is consulted for architecture, prototype/spec conflicts and high-risk steps. `/gitflow` is used for every change. |
+| 2026-12-02 | Top-ups get their own `top_ups` table (user's choice over storing them as readings), with the first real Room migration (v1→v2) and no destructive fallback. Run-out adds top-ups since the last reading. Verified on the emulator: 40 readings survive the upgrade. |
