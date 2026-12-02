@@ -17,7 +17,7 @@ data class MeterSummary(
     val utility: UtilityType,
     val lastReading: Entry,
     val lastLogged: String,
-    /** Units per day over recent readings; null with fewer than 2 readings on different days. */
+    /** Units per day over the newest week of readings ([RunOutCalculator.rateWindow]); null without usage. */
     val perDay: Double?,
 )
 

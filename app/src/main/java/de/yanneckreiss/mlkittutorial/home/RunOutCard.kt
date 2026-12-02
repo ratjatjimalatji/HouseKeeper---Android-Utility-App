@@ -92,7 +92,7 @@ internal fun runOutStaleNote(e: RunOutOutlook.Estimate, today: LocalDate): Strin
 fun RunOutCard(
     outlook: RunOutOutlook,
     today: LocalDate,
-    onOpenDetails: () -> Unit,
+    onOpenDetails: (() -> Unit)?,
     onTopUp: () -> Unit,
     modifier: Modifier = Modifier,
     unit: String = "kWh",
@@ -100,16 +100,16 @@ fun RunOutCard(
     HkCard(modifier) {
         when (outlook) {
             is RunOutOutlook.Estimate -> RunOutEstimate(outlook, today, unit, onOpenDetails, onTopUp)
-            is RunOutOutlook.NeedsReadings -> RunOutNeedsReadings(outlook, onOpenDetails)
+            is RunOutOutlook.NeedsReadings -> NeedsReadingsHero(outlook, "Electricity left", "predict the run-out date", onOpenDetails)
         }
     }
 }
 
 @Composable
-private fun RunOutHeader(onOpenDetails: () -> Unit) {
+private fun HeroHeader(label: String, onOpenDetails: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text("ELECTRICITY LEFT", style = HkTheme.type.label, color = HkTheme.colors.text2)
-        Text(
+        Text(label.uppercase(), style = HkTheme.type.label, color = HkTheme.colors.text2)
+        if (onOpenDetails != null) Text(
             "Details",
             style = HkTheme.type.body.copy(fontSize = 13.sp, fontWeight = FontWeight.Medium),
             color = HkTheme.colors.primaryText,
@@ -126,14 +126,14 @@ private fun RunOutEstimate(
     e: RunOutOutlook.Estimate,
     today: LocalDate,
     unit: String,
-    onOpenDetails: () -> Unit,
+    onOpenDetails: (() -> Unit)?,
     onTopUp: () -> Unit,
 ) {
     val tokens = HkTheme.colors
     val caption = runOutCaption(e, unit)
     val stale = runOutStaleNote(e, today)
     val days = formatMeter(e.daysLeft)
-    RunOutHeader(onOpenDetails)
+    HeroHeader("Electricity left", onOpenDetails)
     Column(Modifier.clearAndSetSemantics { contentDescription = listOfNotNull("Electricity left: about $days days", caption, stale).joinToString(". ") }) {
         Text(
             buildAnnotatedString {
@@ -176,11 +176,19 @@ private fun RunOutGauge(lit: Int, color: Color, modifier: Modifier = Modifier) {
     }
 }
 
-/** Prototype `#eUsage` hero: what's missing and how far along the household is. */
+/**
+ * Prototype `#eUsage` hero: what's missing and how far along the household is.
+ * [goal] finishes "We'll … after 3 readings": "predict the run-out date" / "show daily use".
+ */
 @Composable
-private fun RunOutNeedsReadings(n: RunOutOutlook.NeedsReadings, onOpenDetails: () -> Unit) {
+fun NeedsReadingsCard(n: RunOutOutlook.NeedsReadings, label: String, goal: String, modifier: Modifier = Modifier) {
+    HkCard(modifier) { NeedsReadingsHero(n, label, goal, null) }
+}
+
+@Composable
+private fun NeedsReadingsHero(n: RunOutOutlook.NeedsReadings, label: String, goal: String, onOpenDetails: (() -> Unit)?) {
     val more = n.need - n.have
-    RunOutHeader(onOpenDetails)
+    HeroHeader(label, onOpenDetails)
     Column(Modifier.semantics(mergeDescendants = true) {}) {
         Row(Modifier.padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             HkIconBadge(Icons.Default.HourglassTop, HkIconTone.Neutral, size = 44.dp)
@@ -191,7 +199,7 @@ private fun RunOutNeedsReadings(n: RunOutOutlook.NeedsReadings, onOpenDetails: (
                     color = HkTheme.colors.text,
                 )
                 Text(
-                    "We'll predict the run-out date after ${n.need} readings, a day apart.",
+                    "We'll $goal after ${n.need} readings, a day apart.",
                     style = HkTheme.type.caption,
                     color = HkTheme.colors.text2,
                 )
