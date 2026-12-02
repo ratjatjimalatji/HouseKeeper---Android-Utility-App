@@ -2,11 +2,8 @@ package de.yanneckreiss.mlkittutorial.reports.domain.util
 
 import de.yanneckreiss.mlkittutorial.entry.data.local.Entry
 import de.yanneckreiss.mlkittutorial.entry.data.local.UtilityType
-import de.yanneckreiss.mlkittutorial.entry.domain.model.TrendDirection
 import de.yanneckreiss.mlkittutorial.reports.domain.model.MonthOption
-import de.yanneckreiss.mlkittutorial.reports.domain.model.MonthlyProjection
 import de.yanneckreiss.mlkittutorial.reports.domain.model.ReportGraphPoint
-import de.yanneckreiss.mlkittutorial.reports.domain.model.WeeklyProjection
 import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -103,65 +100,6 @@ class TrendsProjectionEngine @Inject constructor() {
         }
 
         return resultPoints
-    }
-
-    fun calculateWeeklyProjection(
-        graphPoints: List<ReportGraphPoint>,
-        utilityType: UtilityType
-    ): WeeklyProjection {
-        val loggedPoints = graphPoints.filter { it.isLoggedReading }
-        val dailyRate = if (loggedPoints.isNotEmpty()) {
-            loggedPoints.map { it.value }.average()
-        } else {
-            getDefaultDailyRate(utilityType)
-        }
-
-        val weeklyProjectedUnits = dailyRate * 7.0
-        val trendPercentage = 4.2 // Default projected trend indicator
-        val direction = if (trendPercentage >= 0) TrendDirection.INCREASING else TrendDirection.DECREASING
-
-        return WeeklyProjection(
-            projectedUnits = weeklyProjectedUnits,
-            dailyBurnRate = dailyRate,
-            trendPercentage = trendPercentage,
-            trendDirection = direction
-        )
-    }
-
-    fun calculateMonthlyProjection(
-        graphPoints: List<ReportGraphPoint>,
-        utilityType: UtilityType,
-        previousMonthUnits: Double
-    ): MonthlyProjection {
-        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
-        val daysPassed = graphPoints.count { it.date <= today || !it.isProjected }
-        val daysRemaining = graphPoints.size - daysPassed
-
-        val actualUnitsSoFar = graphPoints.filter { !it.isProjected }.sumOf { it.value }
-        val avgDailyRate = if (daysPassed > 0) actualUnitsSoFar / daysPassed else getDefaultDailyRate(utilityType)
-        val projectedMonthEndUnits = actualUnitsSoFar + (avgDailyRate * daysRemaining)
-
-        val percentageChange = if (previousMonthUnits > 0) {
-            ((projectedMonthEndUnits - previousMonthUnits) / previousMonthUnits) * 100.0
-        } else {
-            5.8
-        }
-
-        val direction = when {
-            percentageChange > 2.0 -> TrendDirection.INCREASING
-            percentageChange < -2.0 -> TrendDirection.DECREASING
-            else -> TrendDirection.STABLE
-        }
-
-        return MonthlyProjection(
-            projectedMonthEndUnits = projectedMonthEndUnits,
-            actualUnitsSoFar = actualUnitsSoFar,
-            daysPassed = daysPassed,
-            daysRemaining = daysRemaining,
-            trendPercentage = abs(percentageChange),
-            trendDirection = direction,
-            comparisonLabel = "vs last month (${String.format(Locale.US, "%.1f", previousMonthUnits)} ${utilityType.defaultUnit})"
-        )
     }
 
     private fun getDefaultDailyRate(utilityType: UtilityType): Double {

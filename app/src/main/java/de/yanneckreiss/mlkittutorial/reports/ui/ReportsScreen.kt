@@ -33,7 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.yanneckreiss.mlkittutorial.reports.domain.model.ReportGraphPoint
 import de.yanneckreiss.mlkittutorial.reports.ui.components.MonthSelectorRow
 import de.yanneckreiss.mlkittutorial.reports.ui.components.DailyUsageChart
-import de.yanneckreiss.mlkittutorial.reports.ui.components.ReportsProjectionCards
+import de.yanneckreiss.mlkittutorial.reports.ui.components.ReportStatGrid
 import de.yanneckreiss.mlkittutorial.reports.ui.components.UtilityToggleRow
 import de.yanneckreiss.mlkittutorial.reports.viewmodel.ReportsViewModel
 import java.util.Locale
@@ -112,13 +112,13 @@ fun ReportsScreen(
             }
 
             // ========================================================
-            // 3. WEEKLY & MONTHLY USAGE PROJECTION CARDS
+            // 3. STAT GRID (next 7 days + confidence, month-end use, cost, based on)
             // ========================================================
             item {
-                ReportsProjectionCards(
-                    weeklyProjection = uiState.weeklyProjection,
-                    monthlyProjection = uiState.monthlyProjection,
-                    utilityType = uiState.selectedUtility
+                ReportStatGrid(
+                    stats = uiState.stats,
+                    utility = uiState.selectedUtility,
+                    month = uiState.selectedMonth
                 )
             }
 
