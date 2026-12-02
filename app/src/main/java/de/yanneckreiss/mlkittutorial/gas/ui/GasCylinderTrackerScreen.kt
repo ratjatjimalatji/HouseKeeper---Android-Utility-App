@@ -56,7 +56,26 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.yanneckreiss.mlkittutorial.entry.data.TaskViewModel.EntryViewModel
 import de.yanneckreiss.mlkittutorial.gas.model.CylinderSizeInfoList
 import de.yanneckreiss.mlkittutorial.gas.model.GasCylinder
+import de.yanneckreiss.mlkittutorial.gas.model.GasHeroPanel
+import de.yanneckreiss.mlkittutorial.gas.model.GasHeroPanels
 import de.yanneckreiss.mlkittutorial.gas.viewmodel.GasCylinderViewModel
+import de.yanneckreiss.mlkittutorial.home.shortDate
+import de.yanneckreiss.mlkittutorial.home.weekdayDate
+import de.yanneckreiss.mlkittutorial.ui.components.HkAppBar
+import de.yanneckreiss.mlkittutorial.ui.components.HkBar
+import de.yanneckreiss.mlkittutorial.ui.components.HkBarAxis
+import de.yanneckreiss.mlkittutorial.ui.components.HkBarChart
+import de.yanneckreiss.mlkittutorial.ui.components.HkBarKind
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.sp
+import kotlinx.datetime.Clock
+import kotlinx.datetime.todayIn
+import java.util.Locale
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
@@ -88,43 +107,23 @@ fun GasCylinderTrackerScreen(
     val coroutineScope = rememberCoroutineScope()
 
     val isEditingSaved = allSavedCylinders.any { it.id == editingCylinder.id }
+    val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+    // Only cylinders the user saved (history); the repository's default active cylinder isn't one.
+    val carousel = remember(cylinderHistory) { GasHeroPanels.carouselOrder(cylinderHistory) }
 
     Scaffold(
         snackbarHost = { HkSnackbarHost(snackbarHostState) },
+        containerColor = HkTheme.colors.bg,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "Gas Cylinder Tracker",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                        )
-                        Text(
-                            text = if (isEditingSaved) "Editing Saved Cylinder" else "Log New Gas Cylinder",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                },
-                navigationIcon = {
-                    HkIconButton(Icons.Default.ArrowBack, "Back", onNavigateBack, bare = true)
-                },
-                actions = {
-                    // + New Cylinder Action Button
-                    HkIconButton(Icons.Default.AddCircleOutline, "New cylinder", { gasViewModel.resetToNewCylinder() })
-                    HkIconButton(Icons.Outlined.Palette, "Next cylinder colour", { gasViewModel.onCycleColor() })
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            )
+            HkAppBar(title = "Gas cylinder", onBack = onNavigateBack) {
+                HkIconButton(Icons.Default.AddCircleOutline, "New cylinder", { gasViewModel.resetToNewCylinder() })
+            }
         }
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.background),
+                .padding(innerPadding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -134,9 +133,10 @@ fun GasCylinderTrackerScreen(
             // ========================================================
             item {
                 CylinderHeroVisualCard(
-                    savedCylinders = allSavedCylinders,
+                    savedCylinders = carousel,
                     focusedCylinder = editingCylinder,
-                    isSavedCylinder = isEditingSaved,
+                    isSavedCylinder = carousel.any { it.id == editingCylinder.id },
+                    today = today,
                     onSelectCylinder = { gasViewModel.loadCylinderForEditing(it) },
                     onAddNewCylinder = { gasViewModel.resetToNewCylinder() },
                     onTapCycleColor = { gasViewModel.onCycleColor() }
@@ -414,8 +414,9 @@ fun GasCylinderTrackerScreen(
 }
 
 /**
- * Hero Visual Preview Card displaying a dynamically sized 3D-styled Cylinder carousel
- * with page peeking, pager indicator dots, and new cylinder indicator.
+ * Tracker hero (prototype `#gas`): status badge and pager, the cylinder drawn in its own colour
+ * and size with its projected level, and a side panel with days left and the next 14 days.
+ * Page 1 is the new (dashed) cylinder; then the active one, then newest first.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -423,286 +424,284 @@ private fun CylinderHeroVisualCard(
     savedCylinders: List<GasCylinder>,
     focusedCylinder: GasCylinder,
     isSavedCylinder: Boolean,
+    today: LocalDate,
     onSelectCylinder: (GasCylinder) -> Unit,
     onAddNewCylinder: () -> Unit,
     onTapCycleColor: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val type = HkTheme.type
+    val colors = HkTheme.colors
     val coroutineScope = rememberCoroutineScope()
     val totalPages = savedCylinders.size + 1
-    val pagerState = rememberPagerState(initialPage = 0) { totalPages }
+    fun pageOf(c: GasCylinder): Int = savedCylinders.indexOfFirst { it.id == c.id } + 1
+    // Opens on the focused cylinder (the active one when the screen opens), not on page 1.
+    val pagerState = rememberPagerState(initialPage = pageOf(focusedCylinder)) { totalPages }
 
-    // Dynamic 3D height based on capacity size (4kg = 200dp, 9kg = 235dp, 14kg = 270dp, 48kg = 310dp)
-    val target3DHeight: Dp = when (focusedCylinder.sizeKg) {
-        4 -> 200.dp
-        9 -> 235.dp
-        14 -> 270.dp
-        48 -> 310.dp
-        else -> 235.dp
-    }
-    val animated3DHeight by animateDpAsState(
-        targetValue = target3DHeight,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
-        label = "hero3DHeight"
-    )
-
-    // Synchronize carousel page when focusedCylinder changes externally
+    // Follow the focused cylinder when it changes elsewhere (history row, new-cylinder button).
     LaunchedEffect(focusedCylinder.id, savedCylinders) {
-        val targetPage = if (savedCylinders.none { it.id == focusedCylinder.id }) {
-            0
-        } else {
-            savedCylinders.indexOfFirst { it.id == focusedCylinder.id } + 1
-        }
-        if (targetPage in 0 until totalPages && pagerState.currentPage != targetPage) {
-            pagerState.animateScrollToPage(targetPage)
+        val target = pageOf(focusedCylinder)
+        if (target in 0 until totalPages && pagerState.currentPage != target) {
+            pagerState.animateScrollToPage(target)
         }
     }
 
-    // Synchronize focused cylinder when user swipes the hero carousel
-    LaunchedEffect(pagerState.currentPage) {
-        if (pagerState.currentPage == 0) {
-            if (savedCylinders.any { it.id == focusedCylinder.id }) {
-                onAddNewCylinder()
-            }
+    // Focus the cylinder the user swiped to.
+    LaunchedEffect(pagerState.settledPage) {
+        val page = pagerState.settledPage
+        if (page == 0) {
+            if (isSavedCylinder) onAddNewCylinder()
         } else {
-            val cylinderIndex = pagerState.currentPage - 1
-            if (cylinderIndex in savedCylinders.indices) {
-                val selected = savedCylinders[cylinderIndex]
-                if (selected.id != focusedCylinder.id) {
-                    onSelectCylinder(selected)
-                }
-            }
+            savedCylinders.getOrNull(page - 1)?.let { if (it.id != focusedCylinder.id) onSelectCylinder(it) }
         }
     }
 
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column(
+    val current = pagerState.currentPage
+    val currentIsNew = current == 0
+    val currentCylinder = if (currentIsNew) null else savedCylinders.getOrNull(current - 1)
+
+    HkCard(modifier = modifier, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 14.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            when {
+                currentIsNew -> HkBadge("New cylinder", HkBadgeTone.Info, icon = Icons.Default.AddCircle)
+                currentCylinder?.isActive == true -> HkBadge("Active in service", HkBadgeTone.Success, icon = Icons.Default.LocalFireDepartment)
+                else -> HkBadge("Used up", HkBadgeTone.Neutral, icon = Icons.Default.History)
+            }
+            Spacer(Modifier.weight(1f))
+            HkIconButton(
+                icon = Icons.Default.ChevronLeft,
+                contentDescription = "Previous cylinder",
+                onClick = { coroutineScope.launch { pagerState.animateScrollToPage(current - 1) } },
+                enabled = current > 0,
+                bare = true
+            )
+            Text(
+                "${current + 1}/$totalPages",
+                style = type.label,
+                color = colors.text2,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(min = 34.dp)
+            )
+            HkIconButton(
+                icon = Icons.Default.ChevronRight,
+                contentDescription = "Next cylinder",
+                onClick = { coroutineScope.launch { pagerState.animateScrollToPage(current + 1) } },
+                enabled = current < totalPages - 1,
+                bare = true
+            )
+        }
+
+        HorizontalPager(
+            state = pagerState,
+            pageSpacing = 16.dp,
+            verticalAlignment = Alignment.Bottom,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            // Header Row
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Box(
+                .padding(top = 4.dp)
+        ) { page ->
+            val isNew = page == 0
+            // The focused page shows the form's draft, so size/colour/status edits preview live.
+            val shown = when {
+                isNew -> if (isSavedCylinder) GasCylinder(usageStartDate = today, boughtDate = today) else focusedCylinder
+                savedCylinders[page - 1].id == focusedCylinder.id -> focusedCylinder
+                else -> savedCylinders[page - 1]
+            }
+            val panel = remember(shown, isNew, savedCylinders, today) {
+                GasHeroPanels.panelFor(shown, isNew, savedCylinders, today)
+            }
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(width = 138.dp, height = 272.dp), contentAlignment = Alignment.BottomCenter) {
+                    PropaneGasCylinderComposable(
+                        cylinder = shown,
+                        isPlaceholderNew = isNew,
+                        level = (panel as? GasHeroPanel.Active)?.projection?.level,
+                        onClick = onTapCycleColor,
+                        // Drawn at the prototype's 0.82 scale, anchored to the bottom of the stage.
                         modifier = Modifier
-                            .size(10.dp)
-                            .clip(CircleShape)
-                            .background(
-                                when {
-                                    !isSavedCylinder -> Color(0xFF2E7D32)
-                                    focusedCylinder.isActive -> Color(0xFF2E7D32)
-                                    else -> MaterialTheme.colorScheme.outline
-                                }
-                            )
-                    )
-                    Text(
-                        text = when {
-                            !isSavedCylinder -> "NEW • UNUSED LOG"
-                            focusedCylinder.isActive -> "ACTIVE IN SERVICE"
-                            else -> "USED UP / FINISHED"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = when {
-                            !isSavedCylinder -> Color(0xFF2E7D32)
-                            focusedCylinder.isActive -> Color(0xFF2E7D32)
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                    )
-                }
-
-                if (isSavedCylinder) {
-                    HkBadge("Editing ${focusedCylinder.sizeKg} kg", HkBadgeTone.Neutral, icon = Icons.Default.Edit)
-                } else {
-                    HkBadge("New cylinder", HkBadgeTone.Info, icon = Icons.Default.AddCircle)
-                }
-            }
-
-            // Swipeable 3D Visual HorizontalPager with Dynamic Sizing & Page Peeking
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                HkIconButton(
-                    icon = Icons.Default.NavigateBefore,
-                    contentDescription = "Previous cylinder",
-                    onClick = {
-                        if (pagerState.currentPage > 0) {
-                            coroutineScope.launch {
-                                pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                            .wrapContentSize(Alignment.BottomCenter, unbounded = true)
+                            .graphicsLayer {
+                                scaleX = 0.82f
+                                scaleY = 0.82f
+                                transformOrigin = TransformOrigin(0.5f, 1f)
                             }
-                        }
-                    },
-                    enabled = pagerState.currentPage > 0,
-                    bare = true
-                )
-
-                HorizontalPager(
-                    state = pagerState,
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    pageSpacing = 12.dp,
-                    modifier = Modifier
+                    )
+                }
+                Column(
+                    Modifier
                         .weight(1f)
-                        .height(animated3DHeight)
-                ) { pageIndex ->
-                    val displayCylinder = if (pageIndex == 0) focusedCylinder else savedCylinders[pageIndex - 1]
-                    val isPlaceholder = pageIndex == 0
-
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (isPlaceholder) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                        border = BorderStroke(
-                            width = if (pageIndex == pagerState.currentPage) 2.dp else 1.dp,
-                            color = if (pageIndex == pagerState.currentPage) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-                        ),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(12.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            PropaneGasCylinderComposable(
-                                cylinder = displayCylinder,
-                                isPlaceholderNew = isPlaceholder,
-                                onClick = onTapCycleColor,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                    }
-                }
-
-                HkIconButton(
-                    icon = Icons.Default.NavigateNext,
-                    contentDescription = "Next cylinder",
-                    onClick = {
-                        if (pagerState.currentPage < totalPages - 1) {
-                            coroutineScope.launch {
-                                pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                            }
-                        }
-                    },
-                    enabled = pagerState.currentPage < totalPages - 1,
-                    bare = true
-                )
-            }
-
-            // Quick Spec Badges
-            LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                item{
-                QuickSpecBadge(label = "Capacity", value = "${focusedCylinder.sizeKg} kg")}
-                item {
-                QuickSpecBadge(label = "Days Active", value = "${focusedCylinder.daysInUse}d")}
-                item{
-                QuickSpecBadge(label = "Est. Left", value = "${focusedCylinder.estimatedRemainingDays}d")
-            }
-            }
-
-            // Pager Dots Indicator Bar (Visited vs Active vs Upcoming)
-            Column(
-                modifier = Modifier.padding(horizontal = 18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(bottom = 16.dp)
                 ) {
-                    for (i in 0 until totalPages) {
-                        val isSelected = i == pagerState.currentPage
-                        val isVisited = i < pagerState.currentPage
-
-                        Box(
-                            modifier = Modifier
-                                .height(8.dp)
-                                .width(if (isSelected) 22.dp else 8.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    when {
-                                        isSelected -> MaterialTheme.colorScheme.primary
-                                        isVisited -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                                        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-                                    }
-                                )
-                                .clickable {
-                                    coroutineScope.launch {
-                                        pagerState.animateScrollToPage(i)
-                                    }
-                                }
-                        )
-                    }
+                    CylinderHeroSidePanel(panel, shown.sizeKg, shown.color)
                 }
-
-                Text(
-                    text = if (pagerState.currentPage == 0) {
-                        "✨ New Unused Cylinder • Tap color swatches below to customize"
-                    } else {
-                        "Visited ${pagerState.currentPage} of $totalPages cylinders • Swipe 3D view"
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
-    }
-}
 
-@Composable
-private fun QuickSpecBadge(
-    label: String,
-    value: String
-) {
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-    ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            for (i in 0 until totalPages) {
+                val dotWidth by animateDpAsState(if (i == current) 22.dp else 8.dp, label = "dot")
+                Box(
+                    Modifier
+                        .height(8.dp)
+                        .width(dotWidth)
+                        .clip(CircleShape)
+                        .background(
+                            when {
+                                i == current -> colors.primary
+                                i < current -> colors.primaryText.copy(alpha = 0.45f)
+                                else -> colors.lineStrong
+                            }
+                        )
+                        .clickable(onClickLabel = "Show cylinder ${i + 1}") {
+                            coroutineScope.launch { pagerState.animateScrollToPage(i) }
+                        }
+                )
+            }
+        }
+        Text(
+            text = if (currentIsNew) "Set size and colour below, then save" else "Swipe through your cylinders · tap the cylinder to recolour",
+            style = type.caption,
+            color = colors.text2,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp)
+        )
+    }
+}
+
+/** Right of the cylinder: days left / starts full / lasted, plus the 14-day chart (prototype `side`). */
+@Composable
+private fun CylinderHeroSidePanel(panel: GasHeroPanel, sizeKg: Int, cylinderColor: Color) {
+    val type = HkTheme.type
+    val colors = HkTheme.colors
+    val strong = SpanStyle(color = colors.text, fontWeight = FontWeight.Medium)
+    val strongMono = strong.copy(fontFamily = type.label.fontFamily)
+    when (panel) {
+        is GasHeroPanel.New -> {
+            Text("Starts full".uppercase(), style = type.label, color = colors.text2)
+            HeroDays(panel.daysLeft.toString(), colors.success)
             Text(
-                text = "$label: ",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                "$sizeKg kg at ${if (panel.fromHistory) "your" else "a typical"} ${formatKgPerDay(panel.kgPerDay)} kg/day",
+                style = type.caption, color = colors.text2
             )
             Text(
-                text = value,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                buildAnnotatedString {
+                    append("Runs out around ")
+                    withStyle(strong) { append(weekdayDate(panel.runsOutOn)) }
+                },
+                style = type.caption, color = colors.text2
             )
+            GasLeftChart(panel.next14Days, cylinderColor)
+        }
+        is GasHeroPanel.Active -> {
+            val p = panel.projection
+            Text("Gas left".uppercase(), style = type.label, color = colors.text2)
+            HeroDays(p.daysLeft.toString(), gasDaysLeftColor(p.daysLeft))
+            Text(
+                buildAnnotatedString {
+                    withStyle(strongMono) { append("${Math.round(p.level * 100)}%") }
+                    append(" · ${formatKg(p.leftKg)} of $sizeKg kg")
+                },
+                style = type.caption, color = colors.text2
+            )
+            Text(
+                buildAnnotatedString {
+                    append("Empty around ")
+                    withStyle(strong) { append(weekdayDate(p.emptyOn)) }
+                },
+                style = type.caption, color = colors.text2
+            )
+            HkBadge(
+                text = if (panel.pastCylinders == 1) "1 past cylinder" else "${panel.pastCylinders} past cylinders",
+                tone = if (panel.pastCylinders >= 2) HkBadgeTone.Warning else HkBadgeTone.Neutral,
+                icon = Icons.Default.Insights,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+            GasLeftChart(panel.next14Days, cylinderColor)
+        }
+        is GasHeroPanel.Finished -> {
+            Text("Lasted".uppercase(), style = type.label, color = colors.text2)
+            HeroDays(panel.lastedDays?.toString() ?: "—", if (panel.lastedDays != null) colors.text else colors.text3)
+            Text(
+                if (panel.end != null) "${shortDate(panel.start)} – ${shortDate(panel.end)}"
+                else "From ${shortDate(panel.start)} · ends when the next cylinder starts",
+                style = type.caption, color = colors.text2
+            )
+            panel.kgPerDay?.let { rate ->
+                Text(
+                    buildAnnotatedString {
+                        withStyle(strongMono) { append("${formatKgPerDay(rate)} kg/day") }
+                        append(" average")
+                    },
+                    style = type.caption, color = colors.text2
+                )
+            }
+            if (panel.supplier.isNotBlank()) {
+                Text(panel.supplier, style = type.caption, color = colors.text2)
+            }
         }
     }
 }
+
+/** The 40 sp mono number with a "days" unit (prototype `.t-display` at 40 px). */
+@Composable
+private fun HeroDays(value: String, color: Color) {
+    val type = HkTheme.type
+    Text(
+        buildAnnotatedString {
+            withStyle(SpanStyle(color = color)) { append(value) }
+            withStyle(SpanStyle(fontSize = 15.sp, letterSpacing = 0.sp, color = HkTheme.colors.text)) { append(" days") }
+        },
+        style = type.display.copy(fontSize = 40.sp, lineHeight = 44.sp),
+        modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
+    )
+}
+
+/**
+ * "Gas left · next 14 days": today solid in the cylinder's colour, later days hatched, days
+ * after it runs out as short gas-red bars (prototype `projChart`).
+ */
+@Composable
+private fun GasLeftChart(days: List<Double>, cylinderColor: Color) {
+    val bars = days.mapIndexed { i, left ->
+        when {
+            left <= 0.0 -> HkBar(0.04, HkBarKind.Anomaly)
+            i == 0 -> HkBar(left.coerceAtLeast(0.06), color = cylinderColor)
+            else -> HkBar(left.coerceAtLeast(0.06), HkBarKind.Projected)
+        }
+    }
+    val emptyDay = days.indexOfFirst { it <= 0.0 }
+    val description = if (emptyDay >= 0) {
+        "Gas left over the next 14 days: empty in about $emptyDay days."
+    } else {
+        "Gas left over the next 14 days: about ${Math.round(days.last() * 100)}% of today's gas still left in ${days.size - 1} days."
+    }
+    Text(
+        "Gas left · next 14 days".uppercase(),
+        style = HkTheme.type.label,
+        color = HkTheme.colors.text2,
+        modifier = Modifier.padding(top = 10.dp)
+    )
+    HkBarChart(
+        bars = bars,
+        description = description,
+        modifier = Modifier.padding(top = 6.dp),
+        scaleMax = 1.0,
+        height = 54.dp,
+        gap = 2.dp
+    )
+    HkBarAxis(listOf("Today", "+7", "+14"))
+}
+
+private fun formatKg(kg: Double): String = String.format(Locale.US, "%.1f", kg)
+
+private fun formatKgPerDay(rate: Double): String = String.format(Locale.US, "%.2f", rate)
 
 /**
  * Cylinder Configuration Section.

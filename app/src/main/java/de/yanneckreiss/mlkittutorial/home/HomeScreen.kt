@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.yanneckreiss.mlkittutorial.entry.data.local.UtilityType
 import de.yanneckreiss.mlkittutorial.gas.model.gasColorName
 import de.yanneckreiss.mlkittutorial.gas.ui.MiniGasCylinder
+import de.yanneckreiss.mlkittutorial.gas.ui.gasDaysLeftColor
 import de.yanneckreiss.mlkittutorial.ui.components.HkAppBar
 import de.yanneckreiss.mlkittutorial.ui.components.HkAvatar
 import de.yanneckreiss.mlkittutorial.ui.components.HkAvatarSize
@@ -212,14 +213,6 @@ private fun GasRow(gas: GasSummary?, onClick: () -> Unit, showDivider: Boolean) 
         onClick = onClick,
         showDivider = showDivider,
     )
-}
-
-/** memory.md › Gas: under 5 days Danger, under 10 Electricity amber (as warning text), otherwise Success. */
-@Composable
-private fun gasDaysLeftColor(daysLeft: Int): Color = when {
-    daysLeft < 5 -> HkTheme.colors.danger
-    daysLeft < 10 -> HkTheme.colors.warning
-    else -> HkTheme.colors.success
 }
 
 @Composable
