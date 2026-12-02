@@ -26,6 +26,10 @@ import de.yanneckreiss.mlkittutorial.gas.ui.GasCylinderTrackerScreen
 import de.yanneckreiss.mlkittutorial.reports.ui.ReportsScreen
 import de.yanneckreiss.mlkittutorial.settings.ui.SettingsScreen
 import de.yanneckreiss.mlkittutorial.ui.MainScreen
+import de.yanneckreiss.mlkittutorial.usage.UsageScreen
+import de.yanneckreiss.mlkittutorial.usage.UsageViewModel
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 
 object AppRoutes {
     const val METER_SELECTION = "meter_selection"
@@ -36,6 +40,9 @@ object AppRoutes {
     const val REPORTS = "reports"
     const val SETTINGS = "settings"
     const val HOUSEHOLD = "household"
+    /** Usage detail for one utility: `usage/ELECTRICITY` or `usage/WATER` (progress 3.1/3.2). */
+    const val USAGE = "usage/{${UsageViewModel.ARG_UTILITY}}"
+    fun usage(utility: UtilityType) = "usage/${utility.name}"
 }
 
 /** Routes that are bottom-nav tabs; only these show the nav bar. */
@@ -94,7 +101,19 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
                 onScanElectricity = { navController.navigate(AppRoutes.ELECTRICITY_CAMERA) },
                 onScanWater = { navController.navigate(AppRoutes.WATER_METER) },
                 onOpenGas = { navController.navigate(AppRoutes.GAS_METER) },
-                onOpenReports = { navController.navigateToTab(HkTab.Reports) }
+                onOpenUsage = { navController.navigate(AppRoutes.usage(it)) }
+            )
+        }
+
+        composable(
+            AppRoutes.USAGE,
+            arguments = listOf(navArgument(UsageViewModel.ARG_UTILITY) { type = NavType.StringType })
+        ) {
+            UsageScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onScan = { navController.navigate(it.logRoute()) },
+                // The history screen still shows invented projections; link it once 2.10 rebuilds it.
+                onOpenHistory = null
             )
         }
 

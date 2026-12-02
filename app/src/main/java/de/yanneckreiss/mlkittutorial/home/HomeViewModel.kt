@@ -9,7 +9,6 @@ import de.yanneckreiss.mlkittutorial.entry.domain.repository.IEntryRepository
 import de.yanneckreiss.mlkittutorial.gas.data.GasCylinderRepository
 import de.yanneckreiss.mlkittutorial.gas.model.GasCylinder
 import de.yanneckreiss.mlkittutorial.gas.model.GasProjection
-import de.yanneckreiss.mlkittutorial.reports.domain.util.DailyUsageCalculator
 import de.yanneckreiss.mlkittutorial.reports.domain.util.RunOutCalculator
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -54,12 +53,12 @@ internal fun buildHomeState(
     fun summary(utility: UtilityType): MeterSummary? {
         val readings = entries.filter { it.detectedUtilityType == utility && it.day() != null }
         val last = readings.maxByOrNull { it.sortKey() } ?: return null
-        val recent = DailyUsageCalculator.intervals(readings).takeLast(3)
         return MeterSummary(
             utility = utility,
             lastReading = last,
             lastLogged = relativeWhen(last.day()!!, last.millis(), today, nowMillis),
-            perDay = recent.takeIf { it.isNotEmpty() }?.map { it.rate }?.average(),
+            // Same rate as the Usage screen and the run-out hero: the newest week of readings.
+            perDay = RunOutCalculator.rateWindow(readings)?.perDay,
         )
     }
 

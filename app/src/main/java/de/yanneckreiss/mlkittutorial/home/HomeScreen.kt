@@ -62,11 +62,11 @@ fun HomeScreen(
     onScanElectricity: () -> Unit,
     onScanWater: () -> Unit,
     onOpenGas: () -> Unit,
-    onOpenReports: () -> Unit,
+    onOpenUsage: (UtilityType) -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeContent(state, onScanElectricity, onScanWater, onOpenGas, onOpenReports)
+    HomeContent(state, onScanElectricity, onScanWater, onOpenGas, onOpenUsage)
 }
 
 @Composable
@@ -75,7 +75,7 @@ internal fun HomeContent(
     onScanElectricity: () -> Unit,
     onScanWater: () -> Unit,
     onOpenGas: () -> Unit,
-    onOpenReports: () -> Unit,
+    onOpenUsage: (UtilityType) -> Unit,
 ) {
     Column(
         Modifier
@@ -88,7 +88,7 @@ internal fun HomeContent(
             // No early returns in here: return@Column breaks Compose 1.5's group stack (crash).
             when {
                 state.loading -> HomeLoading()
-                else -> HomeLoaded(state, onScanElectricity, onScanWater, onOpenGas, onOpenReports)
+                else -> HomeLoaded(state, onScanElectricity, onScanWater, onOpenGas, onOpenUsage)
             }
         }
     }
@@ -100,7 +100,7 @@ private fun HomeLoaded(
     onScanElectricity: () -> Unit,
     onScanWater: () -> Unit,
     onOpenGas: () -> Unit,
-    onOpenReports: () -> Unit,
+    onOpenUsage: (UtilityType) -> Unit,
 ) {
     // 1.1 Utility tiles
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -143,22 +143,22 @@ private fun HomeLoaded(
         // 1.2 Electricity run-out hero
         val runOut = state.electricityRunOut
         if (runOut != null && state.today != null) {
-            RunOutCard(runOut, state.today, onOpenDetails = onOpenReports, onTopUp = onScanElectricity, modifier = Modifier.padding(top = 10.dp))
+            RunOutCard(runOut, state.today, onOpenDetails = { onOpenUsage(UtilityType.ELECTRICITY) }, onTopUp = onScanElectricity, modifier = Modifier.padding(top = 10.dp))
         }
-        HomeRows(state, onOpenGas, onOpenReports)
+        HomeRows(state, onOpenGas, onOpenUsage)
     }
 }
 
 @Composable
-private fun HomeRows(state: HomeUiState, onOpenGas: () -> Unit, onOpenReports: () -> Unit) {
+private fun HomeRows(state: HomeUiState, onOpenGas: () -> Unit, onOpenUsage: (UtilityType) -> Unit) {
     // 1.3 / 1.4 Meter rows
     val rows = buildList<@Composable (Boolean) -> Unit> {
         add { divider -> GasRow(state.gas, onOpenGas, divider) }
         // The hero replaces the electricity row (prototype `#home`); a meter that counts up keeps it.
         if (state.electricityRunOut == null) {
-            state.electricity?.let { s -> add { divider -> MeterRow(s, onOpenReports, divider) } }
+            state.electricity?.let { s -> add { divider -> MeterRow(s, { onOpenUsage(s.utility) }, divider) } }
         }
-        state.water?.let { s -> add { divider -> MeterRow(s, onOpenReports, divider) } }
+        state.water?.let { s -> add { divider -> MeterRow(s, { onOpenUsage(s.utility) }, divider) } }
     }
     HkCard(Modifier.padding(top = 10.dp), contentPadding = PaddingValues(0.dp)) {
         rows.forEachIndexed { i, row -> row(i < rows.lastIndex) }
