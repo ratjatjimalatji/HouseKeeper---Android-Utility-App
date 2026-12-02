@@ -10,6 +10,8 @@ import de.yanneckreiss.mlkittutorial.gas.data.GasCylinderRepository
 import de.yanneckreiss.mlkittutorial.gas.model.GasCylinder
 import de.yanneckreiss.mlkittutorial.gas.model.GasProjection
 import de.yanneckreiss.mlkittutorial.reports.domain.util.RunOutCalculator
+import de.yanneckreiss.mlkittutorial.topup.data.TopUp
+import de.yanneckreiss.mlkittutorial.topup.data.TopUpRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -24,15 +26,18 @@ import javax.inject.Inject
 class HomeViewModel @Inject constructor(
     entryRepository: IEntryRepository,
     gasRepository: GasCylinderRepository,
+    topUpRepository: TopUpRepository,
 ) : ViewModel() {
 
     val uiState: StateFlow<HomeUiState> = combine(
         entryRepository.getAllEntries(),
         gasRepository.cylinderHistory,
-    ) { entries, cylinders ->
+        topUpRepository.topUps,
+    ) { entries, cylinders, topUps ->
         buildHomeState(
             entries = entries,
             cylinders = cylinders,
+            topUps = topUps,
             today = Clock.System.todayIn(TimeZone.currentSystemDefault()),
             nowMillis = System.currentTimeMillis(),
         )
@@ -45,6 +50,7 @@ internal fun buildHomeState(
     cylinders: List<GasCylinder>,
     today: LocalDate,
     nowMillis: Long,
+    topUps: List<TopUp> = emptyList(),
 ): HomeUiState {
     fun Entry.day(): LocalDate? = runCatching { LocalDate.parse(date) }.getOrNull()
     fun Entry.millis(): Long? = timestamp.toLongOrNull()
@@ -64,17 +70,22 @@ internal fun buildHomeState(
 
     val electricity = summary(UtilityType.ELECTRICITY)
     val runOut = electricity?.let {
-        RunOutCalculator.outlook(entries.filter { e -> e.detectedUtilityType == UtilityType.ELECTRICITY }, today)
+        RunOutCalculator.outlook(entries.filter { e -> e.detectedUtilityType == UtilityType.ELECTRICITY }, today, topUps)
     }
 
     val active = cylinders.firstOrNull { it.isActive }
     val gas = active?.let { GasSummary(it, GasProjection.project(it, cylinders, today)) }
 
-    val recent = entries
+    // Readings and top-ups together, newest first (prototype activity card).
+    val readingItems = entries
         .filter { it.detectedUtilityType != UtilityType.PROPANE && it.day() != null }
-        .sortedByDescending { it.sortKey() }
-        .take(3)
-        .map { ActivityItem(it.detectedUtilityType, it.meterReading, relativeWhen(it.day()!!, it.millis(), today, nowMillis)) }
+        .map { it.sortKey() to ActivityItem(it.detectedUtilityType, it.meterReading, relativeWhen(it.day()!!, it.millis(), today, nowMillis)) }
+    val topUpItems = topUps.mapNotNull { t ->
+        val day = runCatching { LocalDate.parse(t.date) }.getOrNull() ?: return@mapNotNull null
+        val key = day.toEpochDays().toLong() * 100_000_000L + (t.timestamp % 86_400_000L)
+        key to ActivityItem(UtilityType.ELECTRICITY, t.unitsKwh, relativeWhen(day, t.timestamp, today, nowMillis), isTopUp = true, amountRand = t.amountRand)
+    }
+    val recent = (readingItems + topUpItems).sortedByDescending { it.first }.take(3).map { it.second }
 
     return HomeUiState(
         loading = false,

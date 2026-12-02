@@ -5,6 +5,7 @@ import de.yanneckreiss.mlkittutorial.reports.domain.util.DailyUsageCalculator
 import de.yanneckreiss.mlkittutorial.reports.domain.util.RunOutCalculator
 import de.yanneckreiss.mlkittutorial.reports.domain.util.RunOutOutlook
 import de.yanneckreiss.mlkittutorial.reports.domain.util.RunOutUrgency
+import de.yanneckreiss.mlkittutorial.topup.data.TopUp
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -97,5 +98,43 @@ class RunOutCalculatorTest {
         val iv = DailyUsageCalculator.Interval(LocalDate(2026, 11, 28), LocalDate(2026, 12, 2), 0.0)
         assertNull(RunOutCalculator.recentRate(listOf(iv)))
         assertNull(RunOutCalculator.recentRate(emptyList()))
+    }
+
+    private fun t(date: String, units: Double, ts: Long = 0) = TopUp(timestamp = ts, date = date, unitsKwh = units)
+
+    @Test
+    fun topUpsAfterTheLastReadingAddUnits() {
+        // 12.5/day; last reading 36.2 on 2 Dec (today). +120 the same day (reading has no time).
+        val r = listOf(e("2026-11-24", 136.2), e("2026-11-28", 86.2), e("2026-12-02", 36.2))
+        val o = RunOutCalculator.outlook(r, today, listOf(t("2026-12-02", 120.0))) as RunOutOutlook.Estimate
+        assertEquals(156.2, o.unitsLeft, 1e-9)
+        assertEquals(RunOutUrgency.Ok, o.urgency)
+        assertEquals(LocalDate(2026, 12, 14), o.emptyOn) // floor(156.2 / 12.5) = 12 days
+        // Top-ups before the last reading are already in it.
+        val old = RunOutCalculator.outlook(r, today, listOf(t("2026-11-25", 120.0))) as RunOutOutlook.Estimate
+        assertEquals(36.2, old.unitsLeft, 1e-9)
+    }
+
+    @Test
+    fun aTopUpAfterRunningOutStartsFromZero() {
+        // 10/day; 20 left on 1 Nov → empty on 3 Nov. +100 on 20 Nov, then 12 days to 2 Dec.
+        val r = listOf(e("2026-10-28", 60.0), e("2026-10-30", 40.0), e("2026-11-01", 20.0))
+        val o = RunOutCalculator.outlook(r, today, listOf(t("2026-11-20", 100.0))) as RunOutOutlook.Estimate
+        assertEquals(10.0, o.perDay, 1e-9)
+        assertEquals(0.0, o.unitsLeft, 0.0) // 0 + 100 on 20 Nov, minus 12 days × 10 → 0
+        assertEquals(LocalDate(2026, 11, 30), o.emptyOn) // 20 Nov + 10 days
+    }
+
+    @Test
+    fun sameDayTopUpCountsOnlyIfLoggedAfterATimedReading() {
+        val readTime = 1_000L
+        val r = listOf(
+            e("2026-11-24", 136.2), e("2026-11-28", 86.2),
+            Entry(id = 99, date = "2026-12-02", meterReading = 36.2, description = "[Electricity]", timestamp = readTime.toString()),
+        )
+        val before = RunOutCalculator.outlook(r, today, listOf(t("2026-12-02", 120.0, ts = 500))) as RunOutOutlook.Estimate
+        assertEquals(36.2, before.unitsLeft, 1e-9)
+        val after = RunOutCalculator.outlook(r, today, listOf(t("2026-12-02", 120.0, ts = 2_000))) as RunOutOutlook.Estimate
+        assertEquals(156.2, after.unitsLeft, 1e-9)
     }
 }

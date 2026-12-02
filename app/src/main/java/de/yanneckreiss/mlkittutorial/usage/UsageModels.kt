@@ -11,6 +11,7 @@ import de.yanneckreiss.mlkittutorial.reports.domain.util.ReportStats
 import de.yanneckreiss.mlkittutorial.reports.domain.util.ReportStatsCalculator
 import de.yanneckreiss.mlkittutorial.reports.domain.util.RunOutCalculator
 import de.yanneckreiss.mlkittutorial.reports.domain.util.RunOutOutlook
+import de.yanneckreiss.mlkittutorial.topup.data.TopUp
 import kotlinx.datetime.LocalDate
 import java.time.Month
 import java.time.format.TextStyle
@@ -59,7 +60,13 @@ internal fun currentMonthOption(today: LocalDate): MonthOption {
 }
 
 /** Pure, so it's unit-tested. Only this utility's real readings count. */
-internal fun buildUsageState(entries: List<Entry>, utility: UtilityType, today: LocalDate, nowMillis: Long): UsageUiState {
+internal fun buildUsageState(
+    entries: List<Entry>,
+    utility: UtilityType,
+    today: LocalDate,
+    nowMillis: Long,
+    topUps: List<TopUp> = emptyList(),
+): UsageUiState {
     fun Entry.day(): LocalDate? = runCatching { LocalDate.parse(date) }.getOrNull()
     fun Entry.millis(): Long? = timestamp.toLongOrNull()
     fun Entry.sortKey() = (day()?.toEpochDays()?.toLong() ?: 0L) * 100_000_000L + ((millis() ?: 0L) % 86_400_000L)
@@ -68,7 +75,7 @@ internal fun buildUsageState(entries: List<Entry>, utility: UtilityType, today: 
     val month = currentMonthOption(today)
     val readingDays = DailyUsageCalculator.dailyReadings(readings).size
 
-    val outlook = if (utility == UtilityType.ELECTRICITY) RunOutCalculator.outlook(readings, today) else null
+    val outlook = if (utility == UtilityType.ELECTRICITY) RunOutCalculator.outlook(readings, today, topUps) else null
     val top = when {
         readingDays < RunOutCalculator.MIN_READINGS -> UsageTop.NeedsReadings(RunOutOutlook.NeedsReadings(readingDays))
         outlook is RunOutOutlook.Estimate -> UsageTop.RunOut(outlook)

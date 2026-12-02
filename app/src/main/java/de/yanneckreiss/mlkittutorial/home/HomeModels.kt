@@ -26,7 +26,14 @@ data class GasSummary(
     val projection: GasLevelProjection,
 )
 
-data class ActivityItem(val utility: UtilityType, val value: Double, val whenText: String)
+/** A reading ("You logged 3 732.8 kWh") or a top-up ("You topped up 120.0 kWh", [value] = units). */
+data class ActivityItem(
+    val utility: UtilityType,
+    val value: Double,
+    val whenText: String,
+    val isTopUp: Boolean = false,
+    val amountRand: Double? = null,
+)
 
 data class HomeUiState(
     val loading: Boolean = true,

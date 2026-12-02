@@ -1,6 +1,7 @@
 package de.yanneckreiss.mlkittutorial.reports.domain.util
 
 import de.yanneckreiss.mlkittutorial.entry.data.local.Entry
+import de.yanneckreiss.mlkittutorial.topup.data.TopUp
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
@@ -39,32 +40,59 @@ sealed interface RunOutOutlook {
  *   [outlook] returns null and Home shows the plain meter row instead.
  * - Rate = usage over the most recent intervals adding up to at least a week (all of them if
  *   there's less), skipping top-ups ([DailyUsageCalculator.intervals]).
- * - Units left today = last reading − rate × days since it; nothing is invented between readings.
+ * - Units left today = last reading − rate × days since it, plus top-ups logged since
+ *   ([outlook]); nothing is invented between readings.
  */
 object RunOutCalculator {
 
     const val MIN_READINGS = 3
     private const val RATE_WINDOW_DAYS = 7
 
-    fun outlook(readings: List<Entry>, today: LocalDate): RunOutOutlook? {
+    /**
+     * @param topUps electricity top-ups (progress 2.9). Those logged after the last reading add
+     *   their units: the balance steps from the last reading through each top-up to today, losing
+     *   [perDay] a day and never going below 0 (a top-up after running out starts from 0).
+     */
+    fun outlook(readings: List<Entry>, today: LocalDate, topUps: List<TopUp> = emptyList()): RunOutOutlook? {
         val byDay = DailyUsageCalculator.dailyReadings(readings)
         if (byDay.size < MIN_READINGS) return RunOutOutlook.NeedsReadings(byDay.size)
         if (!DailyUsageCalculator.countsDown(byDay)) return null
 
         val rate = recentRate(DailyUsageCalculator.intervals(readings)) ?: return null
         val (lastDate, lastValue) = byDay.last()
-        val daysSince = lastDate.daysUntil(today).coerceAtLeast(0)
-        val left = (lastValue - rate * daysSince).coerceAtLeast(0.0)
+        val lastMillis = readings
+            .filter { it.date == lastDate.toString() }
+            .mapNotNull { it.timestamp.toLongOrNull() }
+            .maxOrNull()
+
+        var at = lastDate
+        var balance = lastValue
+        topUpsAfter(topUps, lastDate, lastMillis).forEach { t ->
+            balance = (balance - rate * at.daysUntil(t.first)).coerceAtLeast(0.0) + t.second
+            at = t.first
+        }
+        val left = (balance - rate * at.daysUntil(today).coerceAtLeast(0)).coerceAtLeast(0.0)
         val daysLeft = left / rate
         return RunOutOutlook.Estimate(
             unitsLeft = left,
             perDay = rate,
             daysLeft = daysLeft,
-            emptyOn = lastDate.plus(DatePeriod(days = floor(lastValue / rate).toInt())),
+            emptyOn = at.plus(DatePeriod(days = floor(balance / rate).toInt())),
             lastReadingOn = lastDate,
             urgency = urgencyFor(daysLeft),
         )
     }
+
+    /**
+     * Top-ups logged after the last reading, oldest first, as (date, units). On the reading's own
+     * day a top-up counts if it was logged later, or if the reading has no time recorded.
+     */
+    internal fun topUpsAfter(topUps: List<TopUp>, lastDate: LocalDate, lastMillis: Long?): List<Pair<LocalDate, Double>> =
+        topUps
+            .mapNotNull { t -> runCatching { LocalDate.parse(t.date) }.getOrNull()?.let { it to t } }
+            .filter { (d, t) -> d > lastDate || (d == lastDate && (lastMillis == null || t.timestamp > lastMillis)) }
+            .sortedBy { it.second.timestamp }
+            .map { (d, t) -> d to t.unitsKwh }
 
     fun urgencyFor(daysLeft: Double): RunOutUrgency = when {
         daysLeft < 3 -> RunOutUrgency.Critical

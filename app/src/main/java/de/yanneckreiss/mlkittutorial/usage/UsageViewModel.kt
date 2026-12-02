@@ -6,9 +6,10 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.yanneckreiss.mlkittutorial.entry.data.local.UtilityType
 import de.yanneckreiss.mlkittutorial.entry.domain.repository.IEntryRepository
+import de.yanneckreiss.mlkittutorial.topup.data.TopUpRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.datetime.Clock
 import kotlinx.datetime.TimeZone
@@ -19,6 +20,7 @@ import javax.inject.Inject
 @HiltViewModel
 class UsageViewModel @Inject constructor(
     entryRepository: IEntryRepository,
+    topUpRepository: TopUpRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -26,10 +28,10 @@ class UsageViewModel @Inject constructor(
         ?.let { name -> UtilityType.values().firstOrNull { it.name == name } }
         ?: UtilityType.ELECTRICITY
 
-    val uiState: StateFlow<UsageUiState> = entryRepository.getAllEntries()
-        .map { entries ->
+    val uiState: StateFlow<UsageUiState> = combine(entryRepository.getAllEntries(), topUpRepository.topUps) { entries, topUps ->
             buildUsageState(
                 entries = entries,
+                topUps = topUps,
                 utility = utility,
                 today = Clock.System.todayIn(TimeZone.currentSystemDefault()),
                 nowMillis = System.currentTimeMillis(),
