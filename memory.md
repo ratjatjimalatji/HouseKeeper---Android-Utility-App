@@ -147,6 +147,7 @@ The design pages open straight from disk in a browser. There is no build step.
 - **Package** `de.yanneckreiss.mlkittutorial`, **applicationId** `de.yanneckreiss.cameraxtutorial`. Both must be renamed before the first Play Store upload (progress 9.5).
 - The app is still branded "House Check". The final name is an open decision (spec §9 Q8).
 - **Unreachable code (as of 2026-11-30):** `EnterToDoDetails` in `view/EnterElectricityReading.kt` is never called, and `EntriesHistoryScreen` (plus its `AddUtilityReadingDialog`) has no navigation path because nothing navigates to `AppRoutes.ENTRIES_HISTORY`. Changes there can't be checked on a device until they're wired up (progress 2.7, 2.10).
+- **No sample data, in any build** (#28). Screens show the household's own readings or their empty state. `ReportsViewModel` used to insert ~42 fake readings (ids 1000–1041, Aug–Oct 2026) into an empty database; installs that opened Reports before #28 still have them (progress 8.13). The emulator's Home data is that seed, not real readings. `IEntryRepository.seedSampleData()` / `EntryViewModel.seedDemoData()` are leftover no-ops.
 - Backend features (accounts, households, sync, push, AI suggestions, supplier orders) are blocked on spec §9 Q1–Q5. Build the UI against fake repositories behind interfaces so it can be wired up later.
 
 ## Decision log
@@ -157,6 +158,7 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
 | 2026-11-26 | Merged `docs/issue-7-readme-showcase-screenshots` into `develop` (PR #10) as the baseline before the redesign. |
+| 2026-12-02 | Removed sample-data seeding (8.12) instead of limiting it to debug builds (9.7): it hid the first-run state and mixed made-up readings into real history. Existing seeded rows are left alone; deleting them needs the user's call (8.13). |
 | 2026-12-02 | Home rebuilt in slices: this PR has tiles, rows, activity and first run; the electricity run-out hero (1.2) is next. Until the hero exists, electricity gets a row like water. Activity is the user's own readings only ("You") until households exist. |
 | 2026-12-01 | Stat grid built from real readings. Confidence thresholds (3/6/10 readings this month) chosen to match the prototype's examples (14 → high, 6 → medium, 2 → low/none); cost waits for a tariff instead of using a default price. |
 | 2026-12-01 | Bar chart built from real readings only. The old line graph's in-between days were invented (a `variationFactor` zigzag), which the design forbids, so the chart doesn't reuse `TrendsProjectionEngine.generateReportGraphPoints`; the engine still feeds the stat cards until 0.15/8.2. |

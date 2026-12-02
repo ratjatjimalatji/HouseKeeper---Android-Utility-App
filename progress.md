@@ -156,7 +156,8 @@ Each screen above is only done when these states are built too.
 | 8.9 | Scanner · can't find a reading | `#eScan` | ⬜ |
 | 8.10 | Loading skeletons (Home, Reports, Household). Building blocks ready in 0.9 (#19); wire up per screen. | Data → Loading | ⬜ |
 | 8.11 | Offline save → "waiting to sync" → synced | Network → Offline | ⛔ backend |
-| 8.12 | Remove sample-data seeding: `ReportsViewModel` inserts fake readings into an empty database, so a new user loses the first-run state (8.1) once Reports opens, and sees made-up history. | — | ⬜ |
+| 8.12 | Remove sample-data seeding: `ReportsViewModel` inserted fake readings into an empty database, so a new user lost the first-run state (8.1) once Reports opened, and saw made-up history. Removed; Reports shows skeletons until Room answers. | — | ✅ #28 |
+| 8.13 | Installs that already opened Reports still hold the seeded readings (ids 1000–1041; Aug–Oct 2026, descriptions "Water [L]" / "Electricity [kWh]" / "Propane Gas [kg]"). Removing them deletes data, so it needs a decision: a one-off cleanup, or leave it to reinstall / Clear all (2.10). | — | ⛔ decision |
 
 ## 9. Platform & Play Store (from the spec, not in the prototype)
 
@@ -168,7 +169,7 @@ Each screen above is only done when these states are built too.
 | 9.4 | FCM push, server-side reminders | 4.6 | ⛔ backend |
 | 9.5 | Rename package/applicationId off `de.yanneckreiss.*` | §7 | ⬜ (before first upload) |
 | 9.6 | One app name (HouseKeeper vs House Check) | §7, §9 Q8 | ⛔ decision |
-| 9.7 | Sample data only in debug builds | §7 | ⬜ |
+| 9.7 | Sample data only in debug builds (no build seeds data any more, #28) | §7 | ✅ |
 | 9.8 | Privacy policy, data safety form, account deletion link, ads declaration | §7 | ⬜ |
 
 ---
@@ -178,6 +179,7 @@ Each screen above is only done when these states are built too.
 | Date | Change | PR |
 | --- | --- | --- |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
+| 2026-12-02 | 8.12 done: no more sample readings; Reports shows a loading state. Added 8.13 (seeded rows on existing installs). | #28 |
 | 2026-12-02 | Home rebuilt: tiles, gas/electricity/water rows, recent activity, first run, loading. Gas projection (6.6) in code. Found sample-data seeding (8.12). | #27 |
 | 2026-12-01 | 0.15 done: stat grid from real readings; Reports no longer shows invented numbers (8.2). | #26 |
 | 2026-12-01 | 0.14 done: daily bar chart on Reports from real readings; line graph and its invented trend points removed. | #25 |
