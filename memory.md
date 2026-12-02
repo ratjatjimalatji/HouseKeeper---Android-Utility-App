@@ -150,6 +150,16 @@ The design pages open straight from disk in a browser. There is no build step.
   - Fallback with no history: size ÷ the default duration.
   - Days-left colour: under 5 days Danger, under 10 Electricity amber, otherwise Success.
 
+- **Tracker hero (`GasHeroPanels`, `CylinderHeroVisualCard`, #34):**
+  - Carousel pages come from **saved history only** (`carouselOrder`: active first, then newest start). The repository's `activeCylinder` is a default when nothing is saved, so it is never a page. The pager opens on the focused (active) cylinder via `initialPage`, and focus follows `settledPage`, not `currentPage` (mid-swipe pages used to reset the draft).
+  - The focused page draws the form's draft, so size/colour/status edits preview live.
+  - A used-up cylinder's "Lasted" = until the next cylinder's start. With no later cylinder it shows "—" and "ends when the next cylinder starts", never a made-up end.
+  - New-cylinder caption says "at your X kg/day" only with a learned rate; otherwise "at a typical X kg/day".
+  - The new-cylinder page keeps the chosen colour (the prototype greys it), because the caption asks the user to pick a colour and the drawing is the preview.
+  - 14-day bars reuse `HkBarChart` (`height`, `gap`, per-bar `HkBar.color` for today in the cylinder colour; empty days are short gas-red bars).
+  - `gasDaysLeftColor` lives in `gas/ui/MiniGasCylinder.kt`, shared by Home and the tracker.
+  - First save fix: saving a brand-new cylinder while no active cylinder is saved now saves it as the active one instead of `logNewExchange`, which archived the default as a fake finished cylinder (skewing kg/day).
+
 ## Repo and Git conventions
 
 - **GitFlow** (use the `/gitflow` skill): branch from `develop` as `feature/` or `chore/`; open a PR into `develop`. Never commit straight to `main` or `develop`.
@@ -201,3 +211,4 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-30 | Removed natural gas as a utility. Gas means LPG cylinders only. Legacy gas descriptions map to Propane, and sample data seeds Water instead (PR: feature/remove-natural-gas-utility). |
 | 2026-11-29 | `design/prototype.html` (+ design system) is the source of truth for UI and behaviour. The spec guides scope and rules. `/advisor` is consulted for architecture, prototype/spec conflicts and high-risk steps. `/gitflow` is used for every change. |
 | 2026-12-02 | Top-ups get their own `top_ups` table (user's choice over storing them as readings), with the first real Room migration (v1→v2) and no destructive fallback. Run-out adds top-ups since the last reading. Verified on the emulator: 40 readings survive the upgrade. |
+| 2026-12-02 | Gas tracker hero built from the prototype (6.1–6.5). The carousel lists saved cylinders only, opens on the active one, and the new-cylinder page keeps the chosen colour instead of the prototype's grey so colour picks preview. |
