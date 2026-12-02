@@ -83,7 +83,7 @@ The design pages open straight from disk in a browser. There is no build step.
   - Dialogs are only for destructive actions that **can't be undone**: `HkConfirmDialog(title = "Delete this reading?", message, confirmLabel = "Delete reading", …)`. The button names the action, never "OK".
   - If it can be undone, delete straight away and offer UNDO in a snackbar instead (as the gas and history deletes do).
   - While `loading`, the dialog can't be cancelled or dismissed; dismiss it when the work finishes.
-  - Forms in M3 `AlertDialog` (e.g. `AddUtilityReadingDialog`) should become sheets.
+  - Forms go in sheets, not M3 `AlertDialog`.
 - **Empty states (`HkEmpty.kt`):**
   - Three parts: what's missing, why it matters, one action that fixes it. Never a dead end, never a made-up number. Errors ("Couldn't load…" + Try again) use the same component.
   - `art = HkEmptyArt.Amber` and a Primary button only for first-run invitations (first reading, share household); otherwise Neutral art and a Secondary button.
@@ -127,7 +127,14 @@ The design pages open straight from disk in a browser. There is no build step.
   - Per day everywhere (Home row, Usage, hero) is `RunOutCalculator.rateWindow`: the newest intervals covering at least a week. Name the window's end when it's old ("13 days to 28 Oct"), never imply it's current.
   - Chart = this month's `DailyUsageChart`; the highest red bar is explained under it. With no data this month but older readings, say "No readings in December yet · Your last reading was 28 Oct".
   - Latest 3 readings use `HkListRow(monoTitle = true)`. No sync badge: everything is local until sync exists.
-  - History links (app-bar icon, "See all") are hidden (`onOpenHistory = null`) until `EntriesHistoryScreen` is rebuilt (2.10), because it shows invented projections.
+  - The history icon and "See all" open `history/{utility}` for the same utility.
+- **Reading history (`history/`, route `history/{ELECTRICITY|WATER}`):**
+  - Own `ReadingHistoryViewModel` on `IEntryRepository` (not the old `EntryViewModel` filters). Gas isn't offered: cylinders have their own tracker.
+  - Times follow the prototype: "Today 16:40", "Yesterday 19:05", "Wed 28 Oct", plus the year when it isn't this year; the time only when the app recorded one.
+  - Deleting a reading is irreversible in the design (it removes it for the household), so it uses `HkConfirmDialog` "Delete this reading?" / "Delete reading", locked while deleting. This is the one place the design picks a dialog over UNDO.
+  - Export (app bar) shares this utility's readings through the existing `UtilityExportManager` CSV; the export sheet is 4.7.
+  - One card in a scrolling column, not a `LazyColumn`, so the card border stays whole. Fine for hundreds of readings; revisit with paging if it gets slow.
+  - No sync badges (no sync yet) and no ad strip (no ads yet).
 - `HkTokensTest` checks exact values, WCAG contrast (4.5:1 text, 3:1 utility graphics) and the Material mapping. Keep it passing when changing tokens.
 
 ## Gas cylinder model (keep in sync with `gas/model/GasCylinder.kt`)
@@ -158,7 +165,7 @@ The design pages open straight from disk in a browser. There is no build step.
 - Kotlin, Jetpack Compose, Material 3, MVVM with `StateFlow`, Hilt, Room, CameraX, ML Kit. `minSdk 28`, `targetSdk 34`.
 - **Package** `de.yanneckreiss.mlkittutorial`, **applicationId** `de.yanneckreiss.cameraxtutorial`. Both must be renamed before the first Play Store upload (progress 9.5).
 - The app is still branded "House Check". The final name is an open decision (spec §9 Q8).
-- **Unreachable code (as of 2026-11-30):** `EnterToDoDetails` in `view/EnterElectricityReading.kt` is never called, and `EntriesHistoryScreen` (plus its `AddUtilityReadingDialog`) has no navigation path because nothing navigates to `AppRoutes.ENTRIES_HISTORY`. Changes there can't be checked on a device until they're wired up (progress 2.7, 2.10).
+- **Unreachable code:** `EnterToDoDetails` in `view/EnterElectricityReading.kt` is never called (progress 2.7). The old `EntriesHistoryScreen` ledger and its components were deleted in #31.
 - **No sample data, in any build** (#28). Screens show the household's own readings or their empty state. `ReportsViewModel` used to insert ~42 fake readings (ids 1000–1041, Aug–Oct 2026) into an empty database; installs that opened Reports before #28 still have them (progress 8.13). The emulator's Home data is that seed, not real readings. `IEntryRepository.seedSampleData()` / `EntryViewModel.seedDemoData()` are leftover no-ops.
 - Backend features (accounts, households, sync, push, AI suggestions, supplier orders) are blocked on spec §9 Q1–Q5. Build the UI against fake repositories behind interfaces so it can be wired up later.
 
@@ -170,6 +177,7 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
 | 2026-11-26 | Merged `docs/issue-7-readme-showcase-screenshots` into `develop` (PR #10) as the baseline before the redesign. |
+| 2026-12-02 | Rebuilt reading history from the prototype instead of restyling the old ledger, and deleted the ledger with its 8 components (analytics cards, velocity card, filter bar, table, weather sheet, add-reading dialog, anomaly banner, line chart): they were only used there and showed invented numbers. Clear-all and the manual anomaly scan went with it (not in the design). |
 | 2026-12-02 | Usage screens built. Home's per-day number switched to the same week-based rate as Usage, so the two screens agree. Didn't link the history screen: wiring it showed invented numbers, which is worse than no link. |
 | 2026-12-02 | Run-out hero built for prepaid meters only, from real readings, with the estimate aged by the days since the last reading. "Buy electricity" is left out until a vendor setting exists, rather than a button that only shows a message. |
 | 2026-12-02 | Removed sample-data seeding (8.12) instead of limiting it to debug builds (9.7): it hid the first-run state and mixed made-up readings into real history. Existing seeded rows are left alone; deleting them needs the user's call (8.13). |
