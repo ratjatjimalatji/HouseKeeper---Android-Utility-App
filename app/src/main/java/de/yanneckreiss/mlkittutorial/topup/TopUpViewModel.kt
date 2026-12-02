@@ -70,10 +70,3 @@ class TopUpViewModel @Inject constructor(
     }
 }
 
-/** App-wide UNDO for a top-up saved on a screen that has already closed. */
-@HiltViewModel
-class TopUpUndoViewModel @Inject constructor(private val topUpRepository: TopUpRepository) : ViewModel() {
-    fun undo(id: Int) {
-        viewModelScope.launch { topUpRepository.delete(id) }
-    }
-}
