@@ -155,7 +155,8 @@ fun HkCard(
 /**
  * Row inside a flush [HkCard]: leading icon, title + supporting line, trailing value.
  * Set [showDivider] on every row except the last. [extra] sits under the supporting text
- * (e.g. a mini level bar or a badge).
+ * (e.g. a mini level bar or a badge). [monoTitle] shows the title as a reading
+ * (prototype `readingRow`: mono 15 sp, `.t-num-m`).
  */
 @Composable
 fun HkListRow(
@@ -167,6 +168,7 @@ fun HkListRow(
     extra: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     showDivider: Boolean = false,
+    monoTitle: Boolean = false,
 ) {
     val tokens = HkTheme.colors
     val interaction = remember { MutableInteractionSource() }
@@ -187,7 +189,11 @@ fun HkListRow(
         ) {
             leading?.invoke()
             Column(Modifier.weight(1f)) {
-                Text(title, style = HkTheme.type.body.copy(fontWeight = FontWeight.Medium), color = tokens.text)
+                Text(
+                    title,
+                    style = if (monoTitle) HkTheme.type.numberMedium.copy(fontSize = 15.sp) else HkTheme.type.body.copy(fontWeight = FontWeight.Medium),
+                    color = tokens.text,
+                )
                 if (supportingText != null) Text(supportingText, style = HkTheme.type.caption, color = tokens.text2)
                 extra?.let { Spacer(Modifier.height(6.dp)); it() }
             }

@@ -72,8 +72,16 @@ object RunOutCalculator {
         else -> RunOutUrgency.Warning
     }
 
+    /** Units a day over [days] days ending [until]: the newest intervals covering at least a week. */
+    data class RecentRate(val perDay: Double, val days: Int, val until: LocalDate)
+
     /** Total used ÷ total days over the newest intervals covering at least a week. */
-    internal fun recentRate(intervals: List<DailyUsageCalculator.Interval>): Double? {
+    fun rateWindow(readings: List<Entry>): RecentRate? = recentWindow(DailyUsageCalculator.intervals(readings))
+
+    internal fun recentRate(intervals: List<DailyUsageCalculator.Interval>): Double? = recentWindow(intervals)?.perDay
+
+    private fun recentWindow(intervals: List<DailyUsageCalculator.Interval>): RecentRate? {
+        val until = intervals.lastOrNull()?.end ?: return null
         var used = 0.0
         var days = 0
         for (iv in intervals.asReversed()) {
@@ -82,6 +90,6 @@ object RunOutCalculator {
             days += d
             if (days >= RATE_WINDOW_DAYS) break
         }
-        return if (days > 0 && used > 0) used / days else null
+        return if (days > 0 && used > 0) RecentRate(used / days, days, until) else null
     }
 }
