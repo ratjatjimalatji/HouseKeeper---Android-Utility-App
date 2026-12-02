@@ -69,7 +69,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | 2.7 | "Type the reading" prefilled from the scan; live sense checks (lower, far above normal, invalid) via `HkReadingField` status/message | 4.3 | Scanner manual panel in `CameraScreen.kt`. ⚠️ `view/EnterElectricityReading.kt` (`EnterToDoDetails`) is never called: reuse or delete it here. | 🟡 | |
 | 2.8 | Save → snackbar with UNDO | 4.3 | existing | ✅ (PR #3, restyle with 0.10) | |
 | 2.9 | Log a top-up (amount, units, preview of new balance) | 4.3 | new screen | ⬜ | |
-| 2.10 | Reading history: utility switch, sync badges, delete with confirmation dialog | 4.3 | `view/EntriesHistoryScreen.kt`. ⚠️ Unreachable: nothing navigates to `AppRoutes.ENTRIES_HISTORY` (Home "Reports" goes to `REPORTS`), so its add-reading dialog is unreachable too. Wire a route here. ⚠️ Checked in #30: the screen still shows invented projections ("~20658.4 kWh" projected end, 666.4 kWh/day, a smoothed trend line, unrounded "123.19999999999982 kWh"), so Usage's history icon and "See all" stay hidden until it's rebuilt. | 🟡 | |
+| 2.10 | Reading history (`history/{utility}`): Electricity / Water switch, every reading newest first ("Today 16:40", "Wed 28 Oct"), delete behind "Delete this reading?" (Danger "Delete reading", locks while deleting), CSV export from the app bar, empty + loading states. Opened from Usage's history icon and "See all". Old ledger screen and its 8 components deleted (they showed invented projections). Sync badges wait for sync (8.11); the prototype's ad strip isn't built (no ads yet). | 4.3 | `history/ReadingHistoryScreen.kt` | ✅ | #31 |
 | 2.11 | Optional meter photo ("Keep a photo") | 4.3 | new | ⛔ S3 | |
 
 ## 3. Usage (`#usageE`, `#usageW`)
@@ -150,7 +150,7 @@ Each screen above is only done when these states are built too.
 | 8.2 | Reports · not enough data (stat grid shows "—"). Done: stat grid shows "—" + "Not enough data" / "Needs 3 readings" (#26), chart shows "Not enough readings yet" (#25), list shows `HkEmpty` (#22). | `#eReports` | ✅ |
 | 8.3 | Usage · needs 2 more readings (hero + "No daily usage yet"; "No readings in December yet" when the last reading is from an earlier month) | `#eUsage` | ✅ #30 |
 | 8.4 | Household · only you | `#eHouse` | ⬜ |
-| 8.5 | History · no readings (`HkEmpty`, #22; screen still unreachable, 2.10) | `#eHist` | 🟡 |
+| 8.5 | History · no readings ("No readings yet" + Scan button, per utility) | `#eHist` | ✅ #31 |
 | 8.6 | Notifications · all caught up | `#eNotif` | ⬜ |
 | 8.7 | Gas · no cylinder (banner + new cylinder page) | `#eGas` | ⬜ |
 | 8.8 | Order · no suppliers near you | `#eOrder` | ⬜ |
@@ -180,6 +180,7 @@ Each screen above is only done when these states are built too.
 | Date | Change | PR |
 | --- | --- | --- |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
+| 2026-12-02 | 2.10 and 8.5 done: reading history rebuilt and reachable from Usage; old ledger screen removed. | #31 |
 | 2026-12-02 | 3.1, 3.2, 3.3, 8.3 done: Usage screens for electricity and water; Home rows open them. History links held back (2.10 shows invented numbers). | #30 |
 | 2026-12-02 | 1.2 done: electricity run-out hero from real prepaid readings. Added 7.6 (preferred vendor for Buy electricity). | #29 |
 | 2026-12-02 | 8.12 done: no more sample readings; Reports shows a loading state. Added 8.13 (seeded rows on existing installs). | #28 |

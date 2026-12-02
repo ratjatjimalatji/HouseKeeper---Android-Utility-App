@@ -79,12 +79,12 @@ import java.util.Locale
 fun UsageScreen(
     onNavigateBack: () -> Unit,
     onScan: (UtilityType) -> Unit,
-    /** Null hides the history icon and "See all" until the history screen is rebuilt (2.10). */
-    onOpenHistory: (() -> Unit)?,
+    /** Opens this utility's reading history; null hides the history icon and "See all". */
+    onOpenHistory: ((UtilityType) -> Unit)?,
     viewModel: UsageViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    UsageContent(state, onNavigateBack, { onScan(state.utility) }, onOpenHistory)
+    UsageContent(state, onNavigateBack, { onScan(state.utility) }, onOpenHistory?.let { open -> { open(state.utility) } })
 }
 
 @Composable

@@ -27,6 +27,8 @@ import de.yanneckreiss.mlkittutorial.reports.ui.ReportsScreen
 import de.yanneckreiss.mlkittutorial.settings.ui.SettingsScreen
 import de.yanneckreiss.mlkittutorial.ui.MainScreen
 import de.yanneckreiss.mlkittutorial.usage.UsageScreen
+import de.yanneckreiss.mlkittutorial.history.ReadingHistoryScreen
+import de.yanneckreiss.mlkittutorial.history.ReadingHistoryViewModel
 import de.yanneckreiss.mlkittutorial.usage.UsageViewModel
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
@@ -36,7 +38,9 @@ object AppRoutes {
     const val ELECTRICITY_CAMERA = "electricity_camera"
     const val WATER_METER = "water_meter"
     const val GAS_METER = "gas_meter"
-    const val ENTRIES_HISTORY = "entries_history"
+    /** Reading history for one utility: `history/ELECTRICITY` or `history/WATER` (progress 2.10). */
+    const val HISTORY = "history/{${ReadingHistoryViewModel.ARG_UTILITY}}"
+    fun history(utility: UtilityType) = "history/${utility.name}"
     const val REPORTS = "reports"
     const val SETTINGS = "settings"
     const val HOUSEHOLD = "household"
@@ -112,8 +116,7 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
             UsageScreen(
                 onNavigateBack = { navController.popBackStack() },
                 onScan = { navController.navigate(it.logRoute()) },
-                // The history screen still shows invented projections; link it once 2.10 rebuilds it.
-                onOpenHistory = null
+                onOpenHistory = { navController.navigate(AppRoutes.history(it)) }
             )
         }
 
@@ -150,10 +153,13 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
             )
         }
 
-        composable(AppRoutes.ENTRIES_HISTORY) {
-            ReportsScreen(
+        composable(
+            AppRoutes.HISTORY,
+            arguments = listOf(navArgument(ReadingHistoryViewModel.ARG_UTILITY) { type = NavType.StringType })
+        ) {
+            ReadingHistoryScreen(
                 onNavigateBack = { navController.popBackStack() },
-                onLogReading = { navController.navigate(it.logRoute()) }
+                onScan = { navController.navigate(it.logRoute()) }
             )
         }
 
