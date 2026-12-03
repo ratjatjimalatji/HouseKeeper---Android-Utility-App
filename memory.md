@@ -113,6 +113,14 @@ The design pages open straight from disk in a browser. There is no build step.
   - Reports figures come only from real readings: no estimate under 3 readings in the month; confidence 3–5 low, 6–9 medium, 10+ high. Month use = measured days + average for the rest ("est."). Change vs last month only when both months have enough data.
   - Current month shows "Next 7 days"/"Month-end use"; past months show "Per day"/"Month use".
   - Cost stays "—" / "Set a tariff" until meter setup stores a tariff (spec §5). Don't add default prices.
+- **Notifications (#38), local until the backend sends push (spec §6 "Server-side scheduling"):**
+  - `AlertsEngine.check` (pure) decides what's due: buy electricity (prepaid, ≤3 days, id per day so it repeats daily until a top-up), gas low (active cylinder ≤5 days, once per cylinder), log nudge (≥4 days since the last electricity/water reading, once per last reading), unusual usage (warning/critical spikes from the last 14 days, once per reading; not "Propane Gas [kg]" readings), monthly summary (first week of the month, once per month; use only, no rand).
+  - The alert **id is the de-duplication key**; `AlertStore.add` drops ids already logged. Keep ids stable when changing copy.
+  - `AlertStore` keeps the log (newest 100) and settings as JSON in `notification_prefs` SharedPreferences, like the gas cylinders: no Room table or migration. Defaults follow the prototype: everything on except the nudge, quiet 22:00–06:30.
+  - `AlertsService.refresh()` logs only (the centre and app start call it); `refreshAndPost()` also posts unread, unposted alerts from the last 2 days, unless it's quiet hours or permission is missing. `UtilityAnomalyWorker` keeps its name (scheduled unique work) and now just calls `refreshAndPost()` through a Hilt `@EntryPoint`.
+  - Leaving the centre marks everything read (clears the bell dot). A tapped system notification carries `alert_target`; `MainActivity` → `AppNavHost(openTarget)` opens the screen.
+  - POST_NOTIFICATIONS is asked for from a banner on Notification settings ("Permissions on demand"), not at launch.
+  - Not built yet: join requests (need households), per-alert thresholds, per-household settings.
 - **Reports screen (#37)** follows `#reports`: tiles, month chips + Custom, stat grid, chart with a footnote, Custom period / Export buttons. The old "Logged readings" list is gone (not in the prototype; History has the readings), along with `TrendsProjectionEngine`, `UtilityToggleRow` and `MonthSelectorRow`.
   - `buildReportsState` (in `ReportsViewModel.kt`) is a pure function so tile values, gas and period figures are unit-tested.
   - **Gas on Reports comes from cylinders, not readings** (`GasReportCalculator`): each day gets the kg/day of the cylinder in use that day (a finished one's own rate, the active one's household average), hatched ahead in the current month. Needs one used-up cylinder; confidence 1–2 low, 3–5 medium, 6+ high. The old "Propane Gas [kg]" readings are ignored.
@@ -198,6 +206,7 @@ The design pages open straight from disk in a browser. There is no build step.
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-03 | Notifications built locally (7.1–7.3): a pure alerts engine with stable ids, a SharedPreferences log and settings instead of a Room table, so the server can take over without a migration to undo. Notification permission is asked for from the settings banner. /advisor isn't available in this environment; the choice is reversible and recorded here. |
 | 2026-12-03 | Reports rebuilt from `#reports` (4.1–4.4, 4.6, 4.7 partly). Gas reports estimated from cylinder swaps. Custom period has no cost or weather adjustment, and export has no Copy link, household name or gas, until tariffs, the backend and households exist. |
 | 2026-11-26 | Chose Amber Daylight (layout B + C's tiles) out of three explorations and three light themes. |
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |

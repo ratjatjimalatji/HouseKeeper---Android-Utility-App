@@ -134,9 +134,9 @@ Rework of the existing `GasCylinderTrackerScreen`. Keep its behaviour and change
 
 | # | Feature | Spec | Compose target | Status | PR |
 | --- | --- | --- | --- | --- | --- |
-| 7.1 | Notification centre (each item opens the right screen) | 4.6 | new | ⬜ | |
-| 7.2 | Notification settings: switches + quiet hours | 4.6 | new | ⬜ | |
-| 7.3 | Anomaly notifications (local worker) | 4.6 | `worker/UtilityAnomalyWorker.kt` | ✅ (moves server-side later) | |
+| 7.1 | Notification centre: Today / This week / Earlier, each alert opens its screen (usage, gas tracker, Reports); Home bell with an unread dot; tapping a system notification opens the same screen | 4.6 | `notifications/ui/NotificationsScreens.kt`, `AlertsEngine` | ✅ | #38 |
+| 7.2 | Notification settings: five switches (apply at once), quiet hours with a two-step time picker, "Allow" banner when Android permission is off; Settings row "4 of 5 on · quiet 22:00–06:30". Thresholds are fixed (3 / 5 / 4 days) for now. | 4.6 | `NotificationSettingsScreen`, `AlertStore` | ✅ | #38 |
+| 7.3 | Reminder and alert worker (local, every 12 h + after a save): buy electricity, gas low, log nudge, unusual usage, monthly summary; respects switches and quiet hours, never repeats an alert | 4.6 | `worker/UtilityAnomalyWorker.kt` → `AlertsService` | ✅ #38 (moves server-side later) | |
 | 7.4 | Settings: profile, app, scanner model radios with download progress, privacy, delete account dialog. Download bar restyled (#19). ⚠️ On the emulator the download stays at "Downloading… 0%"; check `OcrModelManager` progress reporting. | 4.9 | `settings/ui/SettingsScreen.kt` | 🟡 | #19 |
 | 7.5 | OCR model download + selection | 4.9 | `ocr/OcrModelManager.kt` | ✅ (PR #4) | |
 | 7.6 | Preferred prepaid vendor (bank app, retailer or site) for the critical hero's **Buy electricity** button and the buy reminder | spec › Buy electricity shortcut | new setting | ⬜ | |
@@ -152,7 +152,7 @@ Each screen above is only done when these states are built too.
 | 8.3 | Usage · needs 2 more readings (hero + "No daily usage yet"; "No readings in December yet" when the last reading is from an earlier month) | `#eUsage` | ✅ #30 |
 | 8.4 | Household · only you | `#eHouse` | ⬜ |
 | 8.5 | History · no readings ("No readings yet" + Scan button, per utility) | `#eHist` | ✅ #31 |
-| 8.6 | Notifications · all caught up | `#eNotif` | ⬜ |
+| 8.6 | Notifications · all caught up | `#eNotif` | ✅ #38 |
 | 8.7 | Gas · no cylinder (info banner + new cylinder page + "No cylinders logged yet") | `#eGas` | ✅ #36 |
 | 8.8 | Order · no suppliers near you | `#eOrder` | ⬜ |
 | 8.9 | Scanner · can't find a reading | `#eScan` | ⬜ |
@@ -180,6 +180,7 @@ Each screen above is only done when these states are built too.
 
 | Date | Change | PR |
 | --- | --- | --- |
+| 2026-12-03 | 7.1–7.3 and 8.6 done: local alerts engine and log, notification centre, settings with quiet hours, Home bell, Settings row; the worker now sends all five alert types. | #38 |
 | 2026-12-03 | 4.1–4.4 and 4.6 done, 4.7 partly: Reports rebuilt from `#reports` with the Home tiles, month + Custom chips, gas from cylinder swaps, the custom period sheet and PDF/CSV export. Old readings list, `UtilityToggleRow`, `MonthSelectorRow` and `TrendsProjectionEngine` removed. | #37 |
 | 2026-12-03 | 6.8–6.13 and 8.7 done: gas tracker details card, history rows, Swap cylinder and the no-cylinder state; screen split into hero / details / history files. | #36 |
 | 2026-12-03 | 6.16 done (user request): finished date for used-up cylinders, added to the prototype first; kg/day uses it. | #35 |
