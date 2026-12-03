@@ -30,7 +30,9 @@ data class GasCylinderDto(
     val usageStartDate: String,
     val notes: String,
     val supplier: String,
-    val isActive: Boolean
+    val isActive: Boolean,
+    /** ISO date; absent in data saved before the finished date existed (Gson leaves it null). */
+    val finishedDate: String? = null
 )
 
 @Singleton
@@ -120,12 +122,17 @@ class GasCylinderRepository @Inject constructor(
 
     fun logNewExchange(newCylinder: GasCylinder) {
         val currentActive = _activeCylinder.value
-        val archivedActive = currentActive.copy(isActive = false)
+        // A swap ends the old cylinder the day the new one starts, unless it already has a date.
+        val archivedActive = currentActive.copy(
+            isActive = false,
+            finishedDate = currentActive.finishedDate
+                ?: maxOf(currentActive.usageStartDate, newCylinder.usageStartDate)
+        )
 
         val finalNewCylinder = if (newCylinder.id == archivedActive.id) {
-            newCylinder.copy(id = UUID.randomUUID().toString(), isActive = true)
+            newCylinder.copy(id = UUID.randomUUID().toString(), isActive = true, finishedDate = null)
         } else {
-            newCylinder.copy(isActive = true)
+            newCylinder.copy(isActive = true, finishedDate = null)
         }
 
         val history = _cylinderHistory.value.toMutableList()
@@ -198,7 +205,8 @@ class GasCylinderRepository @Inject constructor(
             usageStartDate = usageStartDate.toString(),
             notes = notes,
             supplier = supplier,
-            isActive = isActive
+            isActive = isActive,
+            finishedDate = finishedDate?.toString()
         )
     }
 
@@ -222,7 +230,9 @@ class GasCylinderRepository @Inject constructor(
             usageStartDate = parsedUsageDate,
             notes = notes,
             supplier = supplier,
-            isActive = isActive
+            isActive = isActive,
+            finishedDate = finishedDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                ?.takeIf { !isActive }
         )
     }
 }

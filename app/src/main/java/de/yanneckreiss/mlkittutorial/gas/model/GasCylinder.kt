@@ -68,7 +68,12 @@ data class GasCylinder(
     val usageStartDate: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault()),
     val notes: String = "",
     val supplier: String = "LPG Supplier",
-    val isActive: Boolean = true
+    val isActive: Boolean = true,
+    /**
+     * The day a used-up cylinder ran out (the "Finished" date). Null for the active cylinder and for
+     * older used-up cylinders logged before this date existed; those end when the next one starts.
+     */
+    val finishedDate: LocalDate? = null
 ) {
     /**
      * Dynamically changes the color of this cylinder to [newColor].
@@ -101,6 +106,22 @@ data class GasCylinder(
     }
 
     /**
+     * Active ↔ used up (prototype `cylStatus`): marking it used up dates it today unless it already
+     * has a finished date; making it active again clears the date.
+     */
+    fun withStatus(active: Boolean, today: LocalDate): GasCylinder =
+        if (active) copy(isActive = true, finishedDate = null)
+        else copy(isActive = false, finishedDate = finishedDate ?: maxOf(usageStartDate, today))
+
+    /** New usage start; a finished date before it moves up to it. */
+    fun withUsageStart(date: LocalDate): GasCylinder =
+        copy(usageStartDate = date, finishedDate = finishedDate?.let { maxOf(it, date) })
+
+    /** The day it ran out, kept between its usage start and today. */
+    fun withFinishedDate(date: LocalDate, today: LocalDate): GasCylinder =
+        copy(finishedDate = date.coerceIn(usageStartDate, maxOf(usageStartDate, today)))
+
+    /**
      * Calculates the number of days the cylinder was in storage before being hooked up.
      */
     val daysInStorageBeforeUse: Int
@@ -110,12 +131,12 @@ data class GasCylinder(
         }
 
     /**
-     * Calculates days currently elapsed since usage started.
+     * Days in service: from usage start until [finishedDate], or until today while in use.
      */
     val daysInUse: Int
         get() {
-            val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
-            val days = usageStartDate.daysUntil(today)
+            val end = finishedDate ?: Clock.System.todayIn(TimeZone.currentSystemDefault())
+            val days = usageStartDate.daysUntil(end)
             return if (days >= 0) days else 0
         }
 

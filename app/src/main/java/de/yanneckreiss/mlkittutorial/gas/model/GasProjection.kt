@@ -24,21 +24,30 @@ data class GasLevelProjection(
 /**
  * Gas maths from the prototype (progress 6.6, memory.md › Gas cylinder model):
  * - kg/day = average of `size ÷ days lasted` over finished cylinders; a finished cylinder
- *   lasted from its usage start until the next cylinder's usage start (a swap ends it).
+ *   lasted from its usage start until its finished date, or else the next cylinder's start.
  * - Fallback with no usable history: size ÷ the size's default duration.
  * - Level = (size − rate × days in use) ÷ size; days left = kg left ÷ rate.
  */
 object GasProjection {
 
     fun kgPerDay(cylinders: List<GasCylinder>): Double? {
-        val ordered = cylinders.distinctBy { it.id }.sortedBy { it.usageStartDate }
-        val rates = ordered.zipWithNext().mapNotNull { (c, next) ->
-            if (c.isActive) return@mapNotNull null
-            val days = c.usageStartDate.daysUntil(next.usageStartDate)
+        val all = cylinders.distinctBy { it.id }
+        val rates = all.filter { !it.isActive }.mapNotNull { c ->
+            val end = endOf(c, all) ?: return@mapNotNull null
+            val days = c.usageStartDate.daysUntil(end)
             if (days > 0) c.sizeKg.toDouble() / days else null
         }
         return rates.takeIf { it.isNotEmpty() }?.average()
     }
+
+    /**
+     * When a used-up cylinder ended: its own finished date, otherwise the next cylinder's usage
+     * start (a swap ends it). Null when neither is known; never a made-up date.
+     */
+    fun endOf(cylinder: GasCylinder, all: List<GasCylinder>): LocalDate? =
+        cylinder.finishedDate ?: all.asSequence()
+            .filter { it.id != cylinder.id && it.usageStartDate > cylinder.usageStartDate }
+            .minOfOrNull { it.usageStartDate }
 
     fun defaultKgPerDay(sizeKg: Int): Double {
         val days = CylinderSizeInfoList.find { it.sizeKg == sizeKg }?.estimatedDaysDuration ?: 50
@@ -87,8 +96,8 @@ sealed interface GasHeroPanel {
     ) : GasHeroPanel
 
     /**
-     * A used-up cylinder. [lastedDays] is null when no later cylinder has started yet, because a
-     * cylinder only ends when the next one starts (there's no end date to invent).
+     * A used-up cylinder. [end] is its finished date, or else the next cylinder's start;
+     * [lastedDays] is null when neither is known (there's no end date to invent).
      */
     data class Finished(
         val start: LocalDate,
@@ -112,12 +121,6 @@ object GasHeroPanels {
         if (leftKg <= 0.0) return List(CHART_DAYS) { 0.0 }
         return List(CHART_DAYS) { i -> ((leftKg - kgPerDay * i).coerceAtLeast(0.0) / leftKg) }
     }
-
-    /** When [cylinder] ended: the next cylinder's usage start (memory.md › Gas cylinder model). */
-    fun endOf(cylinder: GasCylinder, all: List<GasCylinder>): LocalDate? =
-        all.asSequence()
-            .filter { it.id != cylinder.id && it.usageStartDate > cylinder.usageStartDate }
-            .minOfOrNull { it.usageStartDate }
 
     /**
      * Panel for a carousel page. [isNew] is page 1 (the unsaved draft); [saved] is every saved
@@ -148,7 +151,7 @@ object GasHeroPanels {
                 )
             }
             else -> {
-                val end = endOf(cylinder, saved)
+                val end = GasProjection.endOf(cylinder, saved)
                 val lasted = end?.let { cylinder.usageStartDate.daysUntil(it) }?.takeIf { it > 0 }
                 GasHeroPanel.Finished(
                     start = cylinder.usageStartDate,
