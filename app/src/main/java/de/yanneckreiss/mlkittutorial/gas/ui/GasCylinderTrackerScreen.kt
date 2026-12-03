@@ -57,6 +57,9 @@ import de.yanneckreiss.mlkittutorial.entry.data.TaskViewModel.EntryViewModel
 import de.yanneckreiss.mlkittutorial.gas.model.CylinderSizeInfoList
 import de.yanneckreiss.mlkittutorial.gas.model.GasCylinder
 import de.yanneckreiss.mlkittutorial.gas.model.GasHeroPanel
+import de.yanneckreiss.mlkittutorial.gas.model.GasProjection
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.daysUntil
 import de.yanneckreiss.mlkittutorial.gas.model.GasHeroPanels
 import de.yanneckreiss.mlkittutorial.gas.viewmodel.GasCylinderViewModel
 import de.yanneckreiss.mlkittutorial.home.shortDate
@@ -99,6 +102,7 @@ fun GasCylinderTrackerScreen(
     // Date picker dialog states
     var showBoughtDatePicker by remember { mutableStateOf(false) }
     var showUsageDatePicker by remember { mutableStateOf(false) }
+    var showFinishedDatePicker by remember { mutableStateOf(false) }
 
     // State for collapsable Service Dates & Details card
     var showServiceDetails by remember { mutableStateOf(false) }
@@ -259,6 +263,25 @@ fun GasCylinderTrackerScreen(
                                     )
                                 }
 
+                                // Finished date: only for a used-up cylinder (prototype › Service dates)
+                                if (!editingCylinder.isActive) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        DatePickerDisplayCard(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            label = "Finished",
+                                            emoji = "🏁",
+                                            // Without a stored date, show the one the maths uses (next start).
+                                            date = GasProjection.endOf(editingCylinder, cylinderHistory) ?: today,
+                                            onClick = { showFinishedDatePicker = true }
+                                        )
+                                        Text(
+                                            text = "The day it ran out. Used to learn your kg/day.",
+                                            style = HkTheme.type.caption,
+                                            color = HkTheme.colors.text2
+                                        )
+                                    }
+                                }
+
                                 // Usage Insights Pill
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
@@ -279,7 +302,7 @@ fun GasCylinderTrackerScreen(
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                             Text(
-                                                text = "${editingCylinder.daysInUse} days active",
+                                                text = "${editingCylinder.daysInUse} days in service",
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 fontWeight = FontWeight.SemiBold
                                             )
@@ -368,6 +391,7 @@ fun GasCylinderTrackerScreen(
                 ) { _, cylinder ->
                     CylinderHistoryItemCard(
                         cylinder = cylinder,
+                        end = if (cylinder.isActive) null else GasProjection.endOf(cylinder, cylinderHistory),
                         isCurrentActive = cylinder.id == activeCylinder.id,
                         isFocusedForEditing = cylinder.id == editingCylinder.id,
                         onSelectForEditing = { gasViewModel.loadCylinderForEditing(it) },
@@ -411,6 +435,20 @@ fun GasCylinderTrackerScreen(
                 showUsageDatePicker = false
             },
             onDismiss = { showUsageDatePicker = false }
+        )
+    }
+
+    if (showFinishedDatePicker) {
+        SimpleDatePickerDialog(
+            initialDate = GasProjection.endOf(editingCylinder, cylinderHistory) ?: today,
+            onDateSelected = { date ->
+                gasViewModel.onFinishedDateSelected(date)
+                showFinishedDatePicker = false
+            },
+            onDismiss = { showFinishedDatePicker = false },
+            // Between its usage start and today.
+            earliest = editingCylinder.usageStartDate,
+            latest = today
         )
     }
 }
@@ -957,6 +995,8 @@ private fun DatePickerDisplayCard(
 @Composable
 private fun CylinderHistoryItemCard(
     cylinder: GasCylinder,
+    /** When a used-up cylinder ended (finished date, or the next start); null if unknown. */
+    end: LocalDate?,
     isCurrentActive: Boolean,
     isFocusedForEditing: Boolean,
     onSelectForEditing: (GasCylinder) -> Unit,
@@ -1017,7 +1057,11 @@ private fun CylinderHistoryItemCard(
                 }
 
                 Text(
-                    text = "Started: ${cylinder.usageStartDate} • ${cylinder.daysInUse}d in service",
+                    text = when {
+                        cylinder.isActive -> "${shortDate(cylinder.usageStartDate)} – now · ${cylinder.daysInUse} days"
+                        end != null -> "${shortDate(cylinder.usageStartDate)} – ${shortDate(end)} · ${cylinder.usageStartDate.daysUntil(end)} days"
+                        else -> "From ${shortDate(cylinder.usageStartDate)} · no finished date"
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -1063,9 +1107,13 @@ private fun CylinderHistoryItemCard(
 private fun SimpleDatePickerDialog(
     initialDate: LocalDate,
     onDateSelected: (LocalDate) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    earliest: LocalDate? = null,
+    latest: LocalDate? = null
 ) {
-    val datePickerState = rememberDatePickerState()
+    // The picker works in UTC midnight millis.
+    fun LocalDate.utcMillis(): Long = atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
+    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialDate.utcMillis())
 
     DatePickerDialog(
         onDismissRequest = onDismiss,
@@ -1091,6 +1139,12 @@ private fun SimpleDatePickerDialog(
             }
         }
     ) {
-        DatePicker(state = datePickerState)
+        DatePicker(
+            state = datePickerState,
+            dateValidator = { millis ->
+                (earliest == null || millis >= earliest.utcMillis()) &&
+                    (latest == null || millis <= latest.utcMillis())
+            }
+        )
     }
 }

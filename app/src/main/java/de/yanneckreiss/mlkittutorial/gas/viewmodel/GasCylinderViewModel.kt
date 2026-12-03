@@ -110,8 +110,15 @@ class GasCylinderViewModel @Inject constructor(
      * Updates cylinder active status (true = Currently in use, false = Used up / finished).
      */
     fun onIsActiveChanged(isActive: Boolean) {
-        _editingCylinder.value = _editingCylinder.value.copy(isActive = isActive)
+        _editingCylinder.value = _editingCylinder.value.withStatus(isActive, today())
     }
+
+    /** The day a used-up cylinder ran out ("Finished"). */
+    fun onFinishedDateSelected(date: LocalDate) {
+        _editingCylinder.value = _editingCylinder.value.withFinishedDate(date, today())
+    }
+
+    private fun today(): LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())
 
     /**
      * Dynamically changes color using a selected Color from the list.
@@ -140,18 +147,14 @@ class GasCylinderViewModel @Inject constructor(
     fun onBoughtDateSelected(date: LocalDate) {
         val current = _editingCylinder.value
         val newUsageDate = if (current.usageStartDate < date) date else current.usageStartDate
-        _editingCylinder.value = current.copy(
-            boughtDate = date,
-            usageStartDate = newUsageDate
-        )
+        _editingCylinder.value = current.withUsageStart(newUsageDate).copy(boughtDate = date)
     }
 
     /**
      * Updates usage start date from DatePicker.
      */
     fun onUsageStartDateSelected(date: LocalDate) {
-        val current = _editingCylinder.value
-        _editingCylinder.value = current.copy(usageStartDate = date)
+        _editingCylinder.value = _editingCylinder.value.withUsageStart(date)
     }
 
     fun onNotesChanged(notes: String) {
