@@ -35,7 +35,7 @@ The design pages open straight from disk in a browser. There is no build step.
   - Scans are saved like typed readings (`manualEntry` with description `[<Utility>] [Actual] <Utility> Meter Scan`), and both use `onReadingSaved` in `AppNavHost`: back to Home, "Reading saved" + UNDO via `AppUndoViewModel`.
   - The scanner sets the status bar to the `camera` colour with light icons and the navigation bar to `bg`, and restores them on leaving (the theme isn't edge-to-edge).
   - The model pill only cycles models that are downloaded.
-  - Open question: electricity only parses numbers followed by "kWh" (`MeterReadingParserTest` pins it), so a prepaid display without the unit ends at "Can't find a reading". Water falls back to the longest run of digits.
+  - Parsing: a number followed by "kWh" (electricity) or "m³"/"L" (water) wins; otherwise both fall back to the longest run of 3+ digits, because prepaid displays often show no unit. A serial number on a label can be picked up in that fallback; the frame consensus and the sense check are the safety net.
 - **Activity is shown in a card** (avatar, action, mono value, when), never as loose text.
 - **Gas cylinders always appear in their own colour and size proportions**, including list rows and the Home gas row. Never use a generic gas icon for a cylinder.
 - **Report stats**: next 7 days with a confidence badge, month-end use, month-end cost, and what it's based on.
@@ -184,6 +184,7 @@ The design pages open straight from disk in a browser. There is no build step.
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-03 | Electricity scans fall back to the longest run of digits when no "kWh" is read, like water (user's call): prepaid displays often show no unit. |
 | 2026-12-03 | Scanner "unsure" digit comes from disagreement across frames, because ML Kit gives no per-digit confidence. Scans save real readings like typed ones; the old scan save that invented weather was removed. |
 | 2026-11-26 | Chose Amber Daylight (layout B + C's tiles) out of three explorations and three light themes. |
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
