@@ -1,285 +1,308 @@
 package de.yanneckreiss.mlkittutorial.reports.ui
 
-import de.yanneckreiss.mlkittutorial.ui.components.HkIconButton
-import de.yanneckreiss.mlkittutorial.entry.data.local.UtilityType
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Insights
-import de.yanneckreiss.mlkittutorial.ui.components.shortName
-import de.yanneckreiss.mlkittutorial.ui.components.HkEmpty
-import de.yanneckreiss.mlkittutorial.ui.components.HkCard
-import de.yanneckreiss.mlkittutorial.ui.components.HkSkeletonListRow
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import de.yanneckreiss.mlkittutorial.ui.components.HkBadgeTone
-import de.yanneckreiss.mlkittutorial.ui.components.HkBadge
-import android.annotation.SuppressLint
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.DocumentScanner
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.IosShare
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.PropaneTank
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import de.yanneckreiss.mlkittutorial.reports.domain.model.ReportGraphPoint
-import de.yanneckreiss.mlkittutorial.reports.ui.components.MonthSelectorRow
+import de.yanneckreiss.mlkittutorial.entry.data.local.UtilityType
+import de.yanneckreiss.mlkittutorial.export.ReportExporter
+import de.yanneckreiss.mlkittutorial.reports.domain.model.MonthOption
+import de.yanneckreiss.mlkittutorial.reports.domain.model.ReportsUiState
+import de.yanneckreiss.mlkittutorial.reports.domain.util.DayKind
+import de.yanneckreiss.mlkittutorial.reports.domain.util.ReportStatsCalculator
+import de.yanneckreiss.mlkittutorial.reports.ui.components.CustomPeriodSheet
 import de.yanneckreiss.mlkittutorial.reports.ui.components.DailyUsageChart
+import de.yanneckreiss.mlkittutorial.reports.ui.components.ExportSheet
+import de.yanneckreiss.mlkittutorial.reports.ui.components.GasReportStatGrid
 import de.yanneckreiss.mlkittutorial.reports.ui.components.ReportStatGrid
-import de.yanneckreiss.mlkittutorial.reports.ui.components.UtilityToggleRow
+import de.yanneckreiss.mlkittutorial.reports.ui.components.formatAmount
 import de.yanneckreiss.mlkittutorial.reports.viewmodel.ReportsViewModel
-import java.util.Locale
+import de.yanneckreiss.mlkittutorial.ui.components.HkAppBar
+import de.yanneckreiss.mlkittutorial.ui.components.HkButton
+import de.yanneckreiss.mlkittutorial.ui.components.HkButtonVariant
+import de.yanneckreiss.mlkittutorial.ui.components.HkCard
+import de.yanneckreiss.mlkittutorial.ui.components.HkChip
+import de.yanneckreiss.mlkittutorial.ui.components.HkEmpty
+import de.yanneckreiss.mlkittutorial.ui.components.HkIconButton
+import de.yanneckreiss.mlkittutorial.ui.components.HkSkeleton
+import de.yanneckreiss.mlkittutorial.ui.theme.HkRadius
+import androidx.compose.foundation.shape.RoundedCornerShape
+import de.yanneckreiss.mlkittutorial.ui.components.HkSkeletonTile
+import de.yanneckreiss.mlkittutorial.ui.components.HkUtilityTile
+import de.yanneckreiss.mlkittutorial.ui.theme.HkSpacing
+import de.yanneckreiss.mlkittutorial.ui.theme.HkTheme
 
-@SuppressLint("ComposeModifierMissing")
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Monthly report (prototype `#reports`, empty `#eReports`): the Home utility tiles pick the
+ * utility and show each one's month-end estimate, month chips + Custom, the stat grid, the daily
+ * bar chart with its explanation, and Custom period / Export.
+ */
 @Composable
 fun ReportsScreen(
     onNavigateBack: (() -> Unit)?,
     onLogReading: (UtilityType) -> Unit = {},
-    viewModel: ReportsViewModel = hiltViewModel()
+    viewModel: ReportsViewModel = hiltViewModel(),
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var sheet by rememberSaveable { mutableStateOf<ReportsSheet?>(null) }
+    val isGas = state.selectedUtility == UtilityType.PROPANE
 
     Scaffold(
+        containerColor = HkTheme.colors.bg,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "Usage Reports & Trends",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                        )
-                        Text(
-                            text = "${uiState.selectedUtility.displayName} • ${uiState.selectedMonth.displayName}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                },
-                navigationIcon = {
-                    // Null when shown as a bottom-nav tab, which has no back arrow.
-                    onNavigateBack?.let { HkIconButton(Icons.Default.ArrowBack, "Back", it, bare = true) }
-                },
-                actions = {
-                    HkBadge(
-                        text = "${uiState.loggedReadingsCount} logged",
-                        tone = HkBadgeTone.Neutral,
-                        modifier = Modifier.padding(end = 12.dp)
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            )
-        }
+            HkAppBar(title = "Reports", onBack = onNavigateBack) {
+                HkIconButton(Icons.Default.DateRange, "Custom period", { sheet = ReportsSheet.Period })
+                // Gas has no readings to export yet (cylinder history isn't in the export).
+                if (!isGas) HkIconButton(Icons.Default.IosShare, "Export", { sheet = ReportsSheet.Export })
+            }
+        },
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.background),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(innerPadding),
+            contentPadding = PaddingValues(start = HkSpacing.gutter, end = HkSpacing.gutter, top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-
-            // ========================================================
-            // 1. UTILITY TOGGLE ROW (GAS, ELECTRICITY, PROPANE)
-            // ========================================================
+            item { UtilityTiles(state) { viewModel.setUtilityFilter(it) } }
             item {
-                UtilityToggleRow(
-                    selectedUtility = uiState.selectedUtility,
-                    onSelectUtility = { viewModel.setUtilityFilter(it) }
-                )
-            }
-
-            // ========================================================
-            // 2. HISTORICAL MONTH SELECTOR ROW
-            // ========================================================
-            item {
-                MonthSelectorRow(
-                    selectedMonth = uiState.selectedMonth,
-                    availableMonths = uiState.availableMonths,
-                    onSelectMonth = { viewModel.setSelectedMonth(it) }
-                )
-            }
-
-            // ========================================================
-            // 3. STAT GRID (next 7 days + confidence, month-end use, cost, based on)
-            // ========================================================
-            item {
-                ReportStatGrid(
-                    stats = uiState.stats,
-                    utility = uiState.selectedUtility,
-                    month = uiState.selectedMonth,
-                    loading = uiState.isLoading
-                )
-            }
-
-            // ========================================================
-            // 4. DAILY USAGE BAR CHART (design › Charts: one bar per measured day)
-            // ========================================================
-            item {
-                DailyUsageChart(
-                    usage = uiState.dailyUsage,
-                    utility = uiState.selectedUtility,
-                    month = uiState.selectedMonth,
-                    loading = uiState.isLoading
-                )
-            }
-
-            // ========================================================
-            // 5. LOGGED READINGS BREAKDOWN FOR SELECTED MONTH
-            // ========================================================
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp, bottom = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Logged Readings in ${uiState.selectedMonth.displayName}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "${uiState.loggedReadingsCount} records",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            val loggedPoints = uiState.graphPoints.filter { it.isLoggedReading }
-            if (uiState.isLoading) {
-                item {
-                    HkCard(
-                        contentPadding = PaddingValues(0.dp),
-                        modifier = Modifier.semantics { contentDescription = "Loading readings" }
-                    ) {
-                        HkSkeletonListRow(showDivider = true)
-                        HkSkeletonListRow(showDivider = true)
-                        HkSkeletonListRow()
+                if (state.isLoading) {
+                    // Prototype Reports loading: three chip-sized blocks.
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        repeat(3) { HkSkeleton(80.dp, 32.dp, shape = RoundedCornerShape(HkRadius.sm)) }
                     }
+                } else MonthChips(
+                    months = state.availableMonths,
+                    selected = state.selectedMonth,
+                    onSelect = viewModel::setSelectedMonth,
+                    onCustom = { sheet = ReportsSheet.Period },
+                )
+            }
+            item {
+                if (isGas) GasReportStatGrid(state.gas, state.selectedMonth, loading = state.isLoading)
+                else ReportStatGrid(state.stats, state.selectedUtility, state.selectedMonth, loading = state.isLoading)
+            }
+            item {
+                if (!state.isLoading && !hasEnoughData(state)) {
+                    NotEnoughDataCard(state) { onLogReading(state.selectedUtility) }
+                } else {
+                    DailyUsageChart(
+                        usage = if (isGas) state.gas.daily else state.dailyUsage,
+                        utility = state.selectedUtility,
+                        month = state.selectedMonth,
+                        loading = state.isLoading,
+                        footnote = chartFootnote(state),
+                    )
                 }
-            } else if (loggedPoints.isEmpty()) {
-                item {
-                    HkCard(contentPadding = PaddingValues(0.dp)) {
-                        HkEmpty(
-                            icon = Icons.Default.Insights,
-                            title = "No ${uiState.selectedUtility.shortName().lowercase()} readings in ${uiState.selectedMonth.displayName}",
-                            message = "Log 3 readings, a day apart, to see daily usage and a month-end estimate.",
-                            actionLabel = "Log a reading",
-                            actionIcon = Icons.Default.Add,
-                            onAction = { onLogReading(uiState.selectedUtility) }
+            }
+            // The prototype's loading state has no actions: there's nothing to act on yet.
+            if (!state.isLoading) item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HkButton(
+                        text = "Custom period",
+                        onClick = { sheet = ReportsSheet.Period },
+                        variant = HkButtonVariant.Secondary,
+                        leadingIcon = Icons.Default.Event,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (!isGas) {
+                        HkButton(
+                            text = "Export",
+                            onClick = { sheet = ReportsSheet.Export },
+                            variant = HkButtonVariant.Secondary,
+                            leadingIcon = Icons.Default.PictureAsPdf,
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
+            }
+        }
+    }
+
+    when (sheet) {
+        ReportsSheet.Period -> CustomPeriodSheet(
+            utility = state.selectedUtility,
+            selection = state.period,
+            estimate = state.periodEstimate,
+            today = state.today,
+            onSelect = viewModel::setPeriod,
+            onDismiss = { sheet = null },
+        )
+        ReportsSheet.Export -> ExportSheet(
+            utility = state.selectedUtility,
+            monthName = state.selectedMonth.displayName,
+            readings = state.exportRows.size,
+            onShare = { format ->
+                ReportExporter.share(context, state.export, format)
+                sheet = null
+            },
+            onDismiss = { sheet = null },
+        )
+        null -> Unit
+    }
+}
+
+private enum class ReportsSheet { Period, Export }
+
+/** Same tiles as Home (progress 4.1): the value is each utility's month-end (or month) use. */
+@Composable
+private fun UtilityTiles(state: ReportsUiState, onSelect: (UtilityType) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(UtilityType.ELECTRICITY, UtilityType.WATER, UtilityType.PROPANE).forEach { u ->
+            if (state.isLoading) {
+                HkSkeletonTile(Modifier.weight(1f))
             } else {
-                itemsIndexed(
-                    items = loggedPoints,
-                    key = { index, point -> "${point.date}_$index" }
-                ) { _, point ->
-                    LoggedReadingReportCard(
-                        point = point,
-                        utilityUnit = uiState.selectedUtility.defaultUnit,
-                        utilityColor = uiState.selectedUtility.composeColor
-                    )
-                }
+                HkUtilityTile(
+                    utility = u,
+                    supportingText = state.tileValues[u]?.let { "${formatAmount(it)} ${u.defaultUnit}" } ?: "—",
+                    onClick = { onSelect(u) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics {
+                            role = Role.Tab
+                            selected = state.selectedUtility == u
+                        },
+                    selected = state.selectedUtility == u,
+                    supportingIsValue = true,
+                )
             }
         }
     }
 }
 
-/**
- * Card displaying an individual logged reading record in the report.
- */
 @Composable
-private fun LoggedReadingReportCard(
-    point: ReportGraphPoint,
-    utilityUnit: String,
-    utilityColor: Color
+private fun MonthChips(
+    months: List<MonthOption>,
+    selected: MonthOption,
+    onSelect: (MonthOption) -> Unit,
+    onCustom: () -> Unit,
 ) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-        modifier = Modifier.fillMaxWidth()
+    // A plain scrolling Row: a LazyRow keyed on months jumps to "Custom" when the months load.
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .background(utilityColor.copy(alpha = 0.2f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CalendarToday,
-                    contentDescription = null,
-                    tint = utilityColor,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+        months.forEach { m ->
+            HkChip(
+                text = "${m.displayName.substringBefore(' ').take(3)} ${m.year}",
+                selected = m.monthKey == selected.monthKey,
+                onClick = { onSelect(m) },
+            )
+        }
+        HkChip(text = "Custom", selected = false, onClick = onCustom, leadingIcon = Icons.Default.Event)
+    }
+}
 
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = point.dayLabel,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    HkBadge("Logged", HkBadgeTone.Neutral)
-                }
+private fun hasEnoughData(state: ReportsUiState): Boolean =
+    if (state.selectedUtility == UtilityType.PROPANE) state.gas.daily.hasEnoughData
+    else state.dailyUsage.hasEnoughData
 
-                Text(
-                    text = "Usage: ${String.format(Locale.US, "%.1f", point.value)} $utilityUnit",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+/** `#eReports`: what's missing and the one action that fixes it. */
+@Composable
+private fun NotEnoughDataCard(state: ReportsUiState, onLog: () -> Unit) {
+    HkCard(contentPadding = PaddingValues(0.dp)) {
+        if (state.selectedUtility == UtilityType.PROPANE) {
+            HkEmpty(
+                icon = Icons.Outlined.Insights,
+                title = if (state.gas.finishedCylinders == 0) "Gas reports need a used-up cylinder" else "No gas cylinder in use this month",
+                message = "Gas use is estimated from cylinder swaps. When a cylinder runs out, mark it used up and log the new one.",
+                actionLabel = "Open gas tracker",
+                actionIcon = Icons.Default.PropaneTank,
+                onAction = onLog,
+            )
+        } else {
+            val n = state.stats.readingsInMonth
+            val month = state.selectedMonth.displayName.substringBefore(' ')
+            val more = (ReportStatsCalculator.MIN_READINGS - n).coerceAtLeast(1)
+            HkEmpty(
+                icon = Icons.Outlined.Insights,
+                title = "Reports need a few more readings",
+                message = when (n) {
+                    0 -> "No ${state.selectedUtility.displayName.lowercase()} readings in $month. Log ${ReportStatsCalculator.MIN_READINGS}, a day apart, to see daily usage and a month-end estimate."
+                    1 -> "You have 1 reading in $month. Log $more more, a day apart, to see daily usage and a month-end estimate."
+                    else -> "You have $n readings in $month, all on the same day. Log another on a different day to see daily usage."
+                },
+                actionLabel = "Log a reading",
+                actionIcon = Icons.Default.DocumentScanner,
+                onAction = onLog,
+            )
+        }
+    }
+}
 
-            if (point.meterReading != null) {
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = "Meter Reading",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = String.format(Locale.US, "%.0f", point.meterReading),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
+/** Under the chart: gas says how it's estimated; readings say whether anything was unusual. */
+private fun chartFootnote(state: ReportsUiState): (@Composable () -> Unit)? {
+    if (state.isLoading) return null
+    return when {
+        state.selectedUtility == UtilityType.PROPANE -> {
+            { ChartNote(Icons.Outlined.Info, "Estimated from cylinder swaps.", "Gas use is spread evenly between swaps, so daily changes aren't shown.") }
+        }
+        else -> {
+            val unusual = state.dailyUsage.days.count { it.kind == DayKind.Anomaly }
+            if (unusual > 0) {
+                { ChartNote(Icons.Outlined.WarningAmber, "Unusual use on $unusual ${if (unusual == 1) "day" else "days"}.", "Tap a red bar to see the day.") }
+            } else {
+                { ChartNote(Icons.Outlined.Info, "No unusual use this month.", "Every measured day is within the normal range.") }
             }
         }
+    }
+}
+
+@Composable
+private fun ChartNote(icon: ImageVector, lead: String, rest: String) {
+    val tokens = HkTheme.colors
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+        Icon(icon, null, tint = tokens.text2, modifier = Modifier.size(18.dp))
+        Text(
+            buildAnnotatedString {
+                pushStyle(SpanStyle(color = tokens.text, fontWeight = FontWeight.SemiBold))
+                append(lead)
+                pop()
+                append(" ")
+                append(rest)
+            },
+            style = HkTheme.type.bodySmall,
+            color = tokens.text2,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
