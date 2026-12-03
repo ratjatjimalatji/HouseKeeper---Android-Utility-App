@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -136,6 +137,8 @@ fun HkCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            // Rows (pressed, selected) stay inside the rounded corners, like hk.css `.card.flush`.
+            .clip(shape)
             .background(if (pressed) tokens.surface2 else tokens.surface, shape)
             .border(1.dp, tokens.line, shape)
             .then(

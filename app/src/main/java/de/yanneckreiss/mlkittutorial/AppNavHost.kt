@@ -1,5 +1,12 @@
 package de.yanneckreiss.mlkittutorial
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.LaunchedEffect
+import de.yanneckreiss.mlkittutorial.notifications.domain.AlertTarget
+import de.yanneckreiss.mlkittutorial.notifications.ui.NotificationSettingsScreen
+import de.yanneckreiss.mlkittutorial.notifications.ui.NotificationsScreen
+import de.yanneckreiss.mlkittutorial.notifications.ui.NotificationsViewModel
+import de.yanneckreiss.mlkittutorial.notifications.ui.notificationSummary
 import de.yanneckreiss.mlkittutorial.ui.theme.HkTheme
 import de.yanneckreiss.mlkittutorial.ui.components.HkTab
 import de.yanneckreiss.mlkittutorial.ui.components.HkNavBar
@@ -62,6 +69,9 @@ object AppRoutes {
     /** Usage detail for one utility: `usage/ELECTRICITY` or `usage/WATER` (progress 3.1/3.2). */
     const val USAGE = "usage/{${UsageViewModel.ARG_UTILITY}}"
     fun usage(utility: UtilityType) = "usage/${utility.name}"
+    /** Notification centre and its settings (progress 7.1 / 7.2). */
+    const val NOTIFICATIONS = "notifications"
+    const val NOTIFICATION_SETTINGS = "notification_settings"
 }
 
 /** Routes that are bottom-nav tabs; only these show the nav bar. */
@@ -91,8 +101,22 @@ private fun NavHostController.navigateToTab(tab: HkTab) {
 @SuppressLint("ComposeViewModelInjection")
 @RequiresApi(Build.VERSION_CODES.Q)
 @Composable
-fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
+fun AppNavHost(
+    viewModel: EntryViewModel = hiltViewModel(),
+    openTarget: String? = null,
+    onTargetOpened: () -> Unit = {},
+) {
     val navController = rememberNavController()
+    val alertsViewModel: NotificationsViewModel = hiltViewModel()
+    val alerts by alertsViewModel.alerts.collectAsStateWithLifecycle()
+    val alertSettings by alertsViewModel.settings.collectAsStateWithLifecycle()
+
+    // A tapped system notification opens the screen where you can act on it.
+    LaunchedEffect(openTarget) {
+        val target = AlertTarget.entries.firstOrNull { it.name == openTarget } ?: return@LaunchedEffect
+        navController.openAlertTarget(target)
+        onTargetOpened()
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentTab = TabRoutes[backStackEntry?.destination?.route]
     // App-level snackbars for actions whose screen closes on success (e.g. a saved top-up).
@@ -126,7 +150,9 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
                 onScanWater = { navController.navigate(AppRoutes.WATER_METER) },
                 onOpenGas = { navController.navigate(AppRoutes.GAS_METER) },
                 onOpenUsage = { navController.navigate(AppRoutes.usage(it)) },
-                onTopUp = { navController.navigate(AppRoutes.TOP_UP) }
+                onTopUp = { navController.navigate(AppRoutes.TOP_UP) },
+                onOpenNotifications = { navController.navigate(AppRoutes.NOTIFICATIONS) },
+                hasUnreadAlerts = alerts.any { !it.read },
             )
         }
 
@@ -183,7 +209,6 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
         // Gas Cylinder & Meter Logging Screen
         composable(AppRoutes.GAS_METER) {
             GasCylinderTrackerScreen(
-                entryViewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() }
             )
         }
@@ -209,8 +234,22 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
         // Settings & OCR Model Downloader Screen
         composable(AppRoutes.SETTINGS) {
             SettingsScreen(
-                onNavigateBack = null
+                onNavigateBack = null,
+                notificationsSummary = notificationSummary(alertSettings.onCount, alertSettings.quietStart, alertSettings.quietEnd),
+                onOpenNotificationSettings = { navController.navigate(AppRoutes.NOTIFICATION_SETTINGS) },
             )
+        }
+
+        composable(AppRoutes.NOTIFICATIONS) {
+            NotificationsScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onOpenSettings = { navController.navigate(AppRoutes.NOTIFICATION_SETTINGS) },
+                onOpen = { navController.openAlertTarget(it) },
+            )
+        }
+
+        composable(AppRoutes.NOTIFICATION_SETTINGS) {
+            NotificationSettingsScreen(onNavigateBack = { navController.popBackStack() })
         }
 
         // Household tab: placeholder until accounts and households exist (progress 5.x)
@@ -219,6 +258,14 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
         }
     }
     }
+}
+
+/** Where an alert's screen is: usage for a meter, the gas tracker, or the Reports tab. */
+private fun NavHostController.openAlertTarget(target: AlertTarget) = when (target) {
+    AlertTarget.UsageElectricity -> navigate(AppRoutes.usage(UtilityType.ELECTRICITY))
+    AlertTarget.UsageWater -> navigate(AppRoutes.usage(UtilityType.WATER))
+    AlertTarget.Gas -> navigate(AppRoutes.GAS_METER)
+    AlertTarget.Reports -> navigateToTab(HkTab.Reports)
 }
 
 /** Where to log a reading for this utility: the scanner, or the gas tracker for cylinders. */

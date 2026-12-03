@@ -1,1090 +1,193 @@
 package de.yanneckreiss.mlkittutorial.gas.ui
 
-import de.yanneckreiss.mlkittutorial.ui.theme.HkTheme
-import de.yanneckreiss.mlkittutorial.ui.components.HkIconButton
-import de.yanneckreiss.mlkittutorial.ui.components.HkEmpty
-import de.yanneckreiss.mlkittutorial.ui.components.HkCard
-import de.yanneckreiss.mlkittutorial.ui.components.showHkSnackbar
-import de.yanneckreiss.mlkittutorial.ui.components.HkSnackbarTone
-import de.yanneckreiss.mlkittutorial.ui.components.HkSnackbarHost
-import de.yanneckreiss.mlkittutorial.ui.components.HkTag
-import de.yanneckreiss.mlkittutorial.ui.components.HkBadgeTone
-import de.yanneckreiss.mlkittutorial.ui.components.HkBadge
-import de.yanneckreiss.mlkittutorial.ui.components.HkSegment
-import de.yanneckreiss.mlkittutorial.ui.components.HkSegmentedControl
-import de.yanneckreiss.mlkittutorial.ui.components.HkTextField
-import de.yanneckreiss.mlkittutorial.ui.components.HkButtonSize
-import de.yanneckreiss.mlkittutorial.ui.components.HkButton
-import android.annotation.SuppressLint
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.outlined.AddCircleOutline
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import de.yanneckreiss.mlkittutorial.entry.data.TaskViewModel.EntryViewModel
-import de.yanneckreiss.mlkittutorial.gas.model.CylinderSizeInfoList
 import de.yanneckreiss.mlkittutorial.gas.model.GasCylinder
+import de.yanneckreiss.mlkittutorial.gas.model.GasHeroPanels
+import de.yanneckreiss.mlkittutorial.gas.model.GasProjection
 import de.yanneckreiss.mlkittutorial.gas.viewmodel.GasCylinderViewModel
+import de.yanneckreiss.mlkittutorial.ui.components.HkAppBar
+import de.yanneckreiss.mlkittutorial.ui.components.HkBanner
+import de.yanneckreiss.mlkittutorial.ui.components.HkBannerTone
+import de.yanneckreiss.mlkittutorial.ui.components.HkButton
+import de.yanneckreiss.mlkittutorial.ui.components.HkButtonVariant
+import de.yanneckreiss.mlkittutorial.ui.components.HkIconButton
+import de.yanneckreiss.mlkittutorial.ui.components.HkSnackbarHost
+import de.yanneckreiss.mlkittutorial.ui.components.HkSnackbarTone
+import de.yanneckreiss.mlkittutorial.ui.components.showHkSnackbar
+import de.yanneckreiss.mlkittutorial.ui.theme.HkSpacing
+import de.yanneckreiss.mlkittutorial.ui.theme.HkTheme
 import kotlinx.coroutines.launch
-import kotlinx.datetime.Instant
-import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Clock
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.todayIn
 
-@SuppressLint("ComposeModifierMissing")
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Gas cylinder tracker (prototype `#gas`, empty state `#eGas`): the hero carousel, Swap cylinder
+ * for the active one, the details card (status, size, colour, service dates, save) and the
+ * cylinder history. Saves and deletes confirm with an UNDO snackbar.
+ */
 @Composable
 fun GasCylinderTrackerScreen(
     onNavigateBack: () -> Unit,
     gasViewModel: GasCylinderViewModel = hiltViewModel(),
-    entryViewModel: EntryViewModel = hiltViewModel()
 ) {
     val editingCylinder by gasViewModel.editingCylinder.collectAsStateWithLifecycle()
-    val activeCylinder by gasViewModel.activeCylinder.collectAsStateWithLifecycle()
     val cylinderHistory by gasViewModel.cylinderHistory.collectAsStateWithLifecycle()
-    val allSavedCylinders by gasViewModel.allSavedCylinders.collectAsStateWithLifecycle()
+    val newCylinderDraft by gasViewModel.newCylinderDraft.collectAsStateWithLifecycle()
 
-    // Date picker dialog states
-    var showBoughtDatePicker by remember { mutableStateOf(false) }
-    var showUsageDatePicker by remember { mutableStateOf(false) }
+    val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+    // Only cylinders the user saved (history); the repository's default active cylinder isn't one.
+    val saved = remember(cylinderHistory) { GasHeroPanels.carouselOrder(cylinderHistory) }
+    val isNew = saved.none { it.id == editingCylinder.id }
+    val end = if (editingCylinder.isActive) null else GasProjection.endOf(editingCylinder, saved)
 
-    // State for collapsable Service Dates & Details card
-    var showServiceDetails by remember { mutableStateOf(false) }
-
-    // Snackbar host state for feedback
+    var pickingDate by remember { mutableStateOf<CylinderDateField?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val coroutineScope = rememberCoroutineScope()
+    val scope = rememberCoroutineScope()
 
-    val isEditingSaved = allSavedCylinders.any { it.id == editingCylinder.id }
+    fun showUndo(message: String, icon: ImageVector, tone: HkSnackbarTone) {
+        scope.launch {
+            val result = snackbarHostState.showHkSnackbar(message = message, actionLabel = "UNDO", icon = icon, tone = tone)
+            if (result == SnackbarResult.ActionPerformed) gasViewModel.undoLastOperation()
+        }
+    }
 
     Scaffold(
+        containerColor = HkTheme.colors.bg,
         snackbarHost = { HkSnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "Gas Cylinder Tracker",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                        )
-                        Text(
-                            text = if (isEditingSaved) "Editing Saved Cylinder" else "Log New Gas Cylinder",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                },
-                navigationIcon = {
-                    HkIconButton(Icons.Default.ArrowBack, "Back", onNavigateBack, bare = true)
-                },
-                actions = {
-                    // + New Cylinder Action Button
-                    HkIconButton(Icons.Default.AddCircleOutline, "New cylinder", { gasViewModel.resetToNewCylinder() })
-                    HkIconButton(Icons.Outlined.Palette, "Next cylinder colour", { gasViewModel.onCycleColor() })
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            )
-        }
+            HkAppBar(title = "Gas cylinder", onBack = onNavigateBack) {
+                HkIconButton(Icons.Outlined.AddCircleOutline, "New cylinder", { gasViewModel.resetToNewCylinder() })
+            }
+        },
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.background),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(innerPadding),
+            contentPadding = PaddingValues(start = HkSpacing.gutter, end = HkSpacing.gutter, top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            // #eGas: nothing saved yet.
+            if (saved.isEmpty()) {
+                item {
+                    HkBanner(
+                        text = "Add the cylinder you're using now. We'll estimate when it runs out.",
+                        tone = HkBannerTone.Info,
+                    )
+                }
+            }
 
-            // ========================================================
-            // 1. HERO DYNAMICALLY SIZED PROPANE GAS CYLINDER CAROUSEL
-            // ========================================================
             item {
                 CylinderHeroVisualCard(
-                    savedCylinders = allSavedCylinders,
+                    savedCylinders = saved,
                     focusedCylinder = editingCylinder,
-                    isSavedCylinder = isEditingSaved,
+                    isSavedCylinder = !isNew,
+                    today = today,
+                    newCylinderDraft = newCylinderDraft,
                     onSelectCylinder = { gasViewModel.loadCylinderForEditing(it) },
                     onAddNewCylinder = { gasViewModel.resetToNewCylinder() },
-                    onTapCycleColor = { gasViewModel.onCycleColor() }
-                )
-            }
-
-            // ========================================================
-            // 2. CYLINDER CONFIGURATION (STATUS, CAPACITY, COLOR & SAVE BUTTON)
-            // ========================================================
-            item {
-                DynamicColorPaletteSection(
-                    cylinder = editingCylinder,
-                    isSavedCylinder = isEditingSaved,
-                    colors = gasViewModel.availableColors,
-                    onSizeSelected = { size -> gasViewModel.onSizeSelected(size) },
-                    onStatusSelected = { isActive -> gasViewModel.onIsActiveChanged(isActive) },
-                    onColorSelected = { color -> gasViewModel.onColorSelected(color) },
                     onTapCycleColor = { gasViewModel.onCycleColor() },
-                    onSaveCylinder = {
+                )
+            }
+
+            // Swap for the active cylinder. "Order gas" waits for supplier data (progress 6.14).
+            if (!isNew && editingCylinder.isActive) {
+                item {
+                    HkButton(
+                        text = "Swap cylinder",
+                        onClick = { gasViewModel.resetToNewCylinder() },
+                        variant = HkButtonVariant.Secondary,
+                        leadingIcon = Icons.Default.SwapHoriz,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            item {
+                CylinderDetailsCard(
+                    cylinder = editingCylinder,
+                    isNew = isNew,
+                    end = end,
+                    today = today,
+                    colors = gasViewModel.availableColors,
+                    onStatusSelected = gasViewModel::onIsActiveChanged,
+                    onSizeSelected = gasViewModel::onSizeSelected,
+                    onColorSelected = gasViewModel::onColorSelected,
+                    onPickDate = { pickingDate = it },
+                    onSupplierChanged = gasViewModel::onSupplierChanged,
+                    onNotesChanged = gasViewModel::onNotesChanged,
+                    onSave = {
+                        val message = if (isNew) "Logged new ${editingCylinder.sizeKg} kg cylinder" else "Updated ${editingCylinder.sizeKg} kg cylinder"
                         gasViewModel.saveActiveCylinder()
-                        coroutineScope.launch {
-                            val actionMsg = if (isEditingSaved) "Updated ${editingCylinder.sizeKg} kg cylinder" else "Logged new ${editingCylinder.sizeKg} kg cylinder"
-                            val result = snackbarHostState.showHkSnackbar(
-                                message = actionMsg,
-                                actionLabel = "UNDO",
-                                icon = Icons.Default.CheckCircle,
-                                tone = HkSnackbarTone.Success,
-                            )
-                            if (result == SnackbarResult.ActionPerformed) {
-                                gasViewModel.undoLastOperation()
-                            }
-                        }
-                    }
+                        showUndo(message, Icons.Default.CheckCircle, HkSnackbarTone.Success)
+                    },
                 )
             }
 
-            // ========================================================
-            // 3. COLLAPSABLE SERVICE DATES & DETAILS FORM (ANIMATED)
-            // ========================================================
+            item { CylinderHistoryHeader(count = saved.size) }
             item {
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        // Collapsable Header Row
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { showServiceDetails = !showServiceDetails },
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Service Dates & Details (Optional)",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = if (showServiceDetails) "Tap to hide dates, supplier & notes" else "Tap to edit bought date, usage start & notes",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-
-                            HkIconButton(
-                                icon = if (showServiceDetails) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                                contentDescription = if (showServiceDetails) "Hide service details" else "Show service details",
-                                onClick = { showServiceDetails = !showServiceDetails },
-                                bare = true
-                            )
-                        }
-
-                        // Animated Visibility for opening/closing Service Dates & Details
-                        AnimatedVisibility(
-                            visible = showServiceDetails,
-                            enter = expandVertically() + fadeIn(),
-                            exit = shrinkVertically() + fadeOut()
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                Divider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-                                // Date Pickers: Bought Date & Usage Start Date
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    DatePickerDisplayCard(
-                                        modifier = Modifier.weight(1f),
-                                        label = "Bought Date",
-                                        emoji = "🛒",
-                                        date = editingCylinder.boughtDate,
-                                        onClick = { showBoughtDatePicker = true }
-                                    )
-
-                                    DatePickerDisplayCard(
-                                        modifier = Modifier.weight(1f),
-                                        label = "Usage Start",
-                                        emoji = "🔥",
-                                        date = editingCylinder.usageStartDate,
-                                        onClick = { showUsageDatePicker = true }
-                                    )
-                                }
-
-                                // Usage Insights Pill
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Column {
-                                            Text(
-                                                text = "Duration in Service",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                            Text(
-                                                text = "${editingCylinder.daysInUse} days active",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.SemiBold
-                                            )
-                                        }
-                                        Column(horizontalAlignment = Alignment.End) {
-                                            Text(
-                                                text = "Stored Prior",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                            Text(
-                                                text = "${editingCylinder.daysInStorageBeforeUse} days storage",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.SemiBold
-                                            )
-                                        }
-                                    }
-                                }
-
-                                // Supplier / Depot text field
-                                HkTextField(
-                                    value = editingCylinder.supplier,
-                                    onValueChange = { gasViewModel.onSupplierChanged(it) },
-                                    label = "Supplier (optional)",
-                                    placeholder = "e.g. Afrigas",
-                                    leadingIcon = Icons.Outlined.Storefront,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-
-                                // Notes text field
-                                HkTextField(
-                                    value = editingCylinder.notes,
-                                    onValueChange = { gasViewModel.onNotesChanged(it) },
-                                    label = "Notes (optional)",
-                                    placeholder = "e.g. Kitchen stove",
-                                    leadingIcon = Icons.Outlined.EditNote,
-                                    singleLine = false,
-                                    maxLines = 2,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // ========================================================
-            // 4. YEARLY CYLINDER LOG HISTORY
-            // ========================================================
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp, bottom = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Yearly Gas Cylinder History",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "${cylinderHistory.size} logged",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            if (cylinderHistory.isEmpty()) {
-                item {
-                    // The save button just above is the action, so no button here.
-                    HkCard(contentPadding = PaddingValues(0.dp)) {
-                        HkEmpty(
-                            icon = Icons.Default.PropaneTank,
-                            title = "No cylinders saved yet",
-                            message = "Save the cylinder you're using now and we'll estimate when it will run out."
-                        )
-                    }
-                }
-            } else {
-                itemsIndexed(
-                    items = cylinderHistory,
-                    key = { index, cylinder -> "${cylinder.id}_$index" }
-                ) { _, cylinder ->
-                    CylinderHistoryItemCard(
-                        cylinder = cylinder,
-                        isCurrentActive = cylinder.id == activeCylinder.id,
-                        isFocusedForEditing = cylinder.id == editingCylinder.id,
-                        onSelectForEditing = { gasViewModel.loadCylinderForEditing(it) },
-                        onDelete = {
-                            val deletedKg = cylinder.sizeKg
-                            gasViewModel.deleteCylinder(cylinder.id)
-                            coroutineScope.launch {
-                                val result = snackbarHostState.showHkSnackbar(
-                                    message = "Deleted $deletedKg kg cylinder log",
-                                    actionLabel = "UNDO",
-                                    icon = Icons.Default.Delete,
-                                )
-                                if (result == SnackbarResult.ActionPerformed) {
-                                    gasViewModel.undoLastOperation()
-                                }
-                            }
-                        }
-                    )
-                }
-            }
-        }
-    }
-
-    // Modal Date Pickers
-    if (showBoughtDatePicker) {
-        SimpleDatePickerDialog(
-            initialDate = editingCylinder.boughtDate,
-            onDateSelected = { date ->
-                gasViewModel.onBoughtDateSelected(date)
-                showBoughtDatePicker = false
-            },
-            onDismiss = { showBoughtDatePicker = false }
-        )
-    }
-
-    if (showUsageDatePicker) {
-        SimpleDatePickerDialog(
-            initialDate = editingCylinder.usageStartDate,
-            onDateSelected = { date ->
-                gasViewModel.onUsageStartDateSelected(date)
-                showUsageDatePicker = false
-            },
-            onDismiss = { showUsageDatePicker = false }
-        )
-    }
-}
-
-/**
- * Hero Visual Preview Card displaying a dynamically sized 3D-styled Cylinder carousel
- * with page peeking, pager indicator dots, and new cylinder indicator.
- */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun CylinderHeroVisualCard(
-    savedCylinders: List<GasCylinder>,
-    focusedCylinder: GasCylinder,
-    isSavedCylinder: Boolean,
-    onSelectCylinder: (GasCylinder) -> Unit,
-    onAddNewCylinder: () -> Unit,
-    onTapCycleColor: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val coroutineScope = rememberCoroutineScope()
-    val totalPages = savedCylinders.size + 1
-    val pagerState = rememberPagerState(initialPage = 0) { totalPages }
-
-    // Dynamic 3D height based on capacity size (4kg = 200dp, 9kg = 235dp, 14kg = 270dp, 48kg = 310dp)
-    val target3DHeight: Dp = when (focusedCylinder.sizeKg) {
-        4 -> 200.dp
-        9 -> 235.dp
-        14 -> 270.dp
-        48 -> 310.dp
-        else -> 235.dp
-    }
-    val animated3DHeight by animateDpAsState(
-        targetValue = target3DHeight,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
-        label = "hero3DHeight"
-    )
-
-    // Synchronize carousel page when focusedCylinder changes externally
-    LaunchedEffect(focusedCylinder.id, savedCylinders) {
-        val targetPage = if (savedCylinders.none { it.id == focusedCylinder.id }) {
-            0
-        } else {
-            savedCylinders.indexOfFirst { it.id == focusedCylinder.id } + 1
-        }
-        if (targetPage in 0 until totalPages && pagerState.currentPage != targetPage) {
-            pagerState.animateScrollToPage(targetPage)
-        }
-    }
-
-    // Synchronize focused cylinder when user swipes the hero carousel
-    LaunchedEffect(pagerState.currentPage) {
-        if (pagerState.currentPage == 0) {
-            if (savedCylinders.any { it.id == focusedCylinder.id }) {
-                onAddNewCylinder()
-            }
-        } else {
-            val cylinderIndex = pagerState.currentPage - 1
-            if (cylinderIndex in savedCylinders.indices) {
-                val selected = savedCylinders[cylinderIndex]
-                if (selected.id != focusedCylinder.id) {
-                    onSelectCylinder(selected)
-                }
-            }
-        }
-    }
-
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            // Header Row
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .clip(CircleShape)
-                            .background(
-                                when {
-                                    !isSavedCylinder -> Color(0xFF2E7D32)
-                                    focusedCylinder.isActive -> Color(0xFF2E7D32)
-                                    else -> MaterialTheme.colorScheme.outline
-                                }
-                            )
-                    )
-                    Text(
-                        text = when {
-                            !isSavedCylinder -> "NEW • UNUSED LOG"
-                            focusedCylinder.isActive -> "ACTIVE IN SERVICE"
-                            else -> "USED UP / FINISHED"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = when {
-                            !isSavedCylinder -> Color(0xFF2E7D32)
-                            focusedCylinder.isActive -> Color(0xFF2E7D32)
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                    )
-                }
-
-                if (isSavedCylinder) {
-                    HkBadge("Editing ${focusedCylinder.sizeKg} kg", HkBadgeTone.Neutral, icon = Icons.Default.Edit)
-                } else {
-                    HkBadge("New cylinder", HkBadgeTone.Info, icon = Icons.Default.AddCircle)
-                }
-            }
-
-            // Swipeable 3D Visual HorizontalPager with Dynamic Sizing & Page Peeking
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                HkIconButton(
-                    icon = Icons.Default.NavigateBefore,
-                    contentDescription = "Previous cylinder",
-                    onClick = {
-                        if (pagerState.currentPage > 0) {
-                            coroutineScope.launch {
-                                pagerState.animateScrollToPage(pagerState.currentPage - 1)
-                            }
-                        }
+                CylinderHistoryCard(
+                    cylinders = saved,
+                    focusedId = editingCylinder.id.takeUnless { isNew },
+                    today = today,
+                    onFocus = { gasViewModel.loadCylinderForEditing(it) },
+                    onDelete = { c: GasCylinder ->
+                        gasViewModel.deleteCylinder(c.id)
+                        showUndo("Deleted ${c.sizeKg} kg cylinder log", Icons.Default.Delete, HkSnackbarTone.Default)
                     },
-                    enabled = pagerState.currentPage > 0,
-                    bare = true
-                )
-
-                HorizontalPager(
-                    state = pagerState,
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    pageSpacing = 12.dp,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(animated3DHeight)
-                ) { pageIndex ->
-                    val displayCylinder = if (pageIndex == 0) focusedCylinder else savedCylinders[pageIndex - 1]
-                    val isPlaceholder = pageIndex == 0
-
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (isPlaceholder) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                        border = BorderStroke(
-                            width = if (pageIndex == pagerState.currentPage) 2.dp else 1.dp,
-                            color = if (pageIndex == pagerState.currentPage) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-                        ),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(12.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            PropaneGasCylinderComposable(
-                                cylinder = displayCylinder,
-                                isPlaceholderNew = isPlaceholder,
-                                onClick = onTapCycleColor,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                    }
-                }
-
-                HkIconButton(
-                    icon = Icons.Default.NavigateNext,
-                    contentDescription = "Next cylinder",
-                    onClick = {
-                        if (pagerState.currentPage < totalPages - 1) {
-                            coroutineScope.launch {
-                                pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                            }
-                        }
-                    },
-                    enabled = pagerState.currentPage < totalPages - 1,
-                    bare = true
-                )
-            }
-
-            // Quick Spec Badges
-            LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                item{
-                QuickSpecBadge(label = "Capacity", value = "${focusedCylinder.sizeKg} kg")}
-                item {
-                QuickSpecBadge(label = "Days Active", value = "${focusedCylinder.daysInUse}d")}
-                item{
-                QuickSpecBadge(label = "Est. Left", value = "${focusedCylinder.estimatedRemainingDays}d")
-            }
-            }
-
-            // Pager Dots Indicator Bar (Visited vs Active vs Upcoming)
-            Column(
-                modifier = Modifier.padding(horizontal = 18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    for (i in 0 until totalPages) {
-                        val isSelected = i == pagerState.currentPage
-                        val isVisited = i < pagerState.currentPage
-
-                        Box(
-                            modifier = Modifier
-                                .height(8.dp)
-                                .width(if (isSelected) 22.dp else 8.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    when {
-                                        isSelected -> MaterialTheme.colorScheme.primary
-                                        isVisited -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                                        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-                                    }
-                                )
-                                .clickable {
-                                    coroutineScope.launch {
-                                        pagerState.animateScrollToPage(i)
-                                    }
-                                }
-                        )
-                    }
-                }
-
-                Text(
-                    text = if (pagerState.currentPage == 0) {
-                        "✨ New Unused Cylinder • Tap color swatches below to customize"
-                    } else {
-                        "Visited ${pagerState.currentPage} of $totalPages cylinders • Swipe 3D view"
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
     }
-}
 
-@Composable
-private fun QuickSpecBadge(
-    label: String,
-    value: String
-) {
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "$label: ",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+    pickingDate?.let { field ->
+        val close = { pickingDate = null }
+        when (field) {
+            CylinderDateField.Bought -> CylinderDatePickerDialog(
+                initialDate = editingCylinder.boughtDate,
+                onDateSelected = { gasViewModel.onBoughtDateSelected(it); close() },
+                onDismiss = close,
+                latest = today,
             )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+            CylinderDateField.Started -> CylinderDatePickerDialog(
+                initialDate = editingCylinder.usageStartDate,
+                onDateSelected = { gasViewModel.onUsageStartDateSelected(it); close() },
+                onDismiss = close,
+                earliest = editingCylinder.boughtDate,
+                latest = today,
+            )
+            CylinderDateField.Finished -> CylinderDatePickerDialog(
+                initialDate = editingCylinder.finishedDate ?: end ?: today,
+                onDateSelected = { gasViewModel.onFinishedDateSelected(it); close() },
+                onDismiss = close,
+                earliest = editingCylinder.usageStartDate,
+                latest = today,
             )
         }
-    }
-}
-
-/**
- * Cylinder Configuration Section.
- * Configures focused cylinder status, size capacity (4kg, 9kg, 14kg, 48kg), color palette,
- * and includes the primary Save / Update button.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DynamicColorPaletteSection(
-    cylinder: GasCylinder,
-    isSavedCylinder: Boolean,
-    colors: List<Color>,
-    onSizeSelected: (Int) -> Unit,
-    onStatusSelected: (Boolean) -> Unit,
-    onColorSelected: (Color) -> Unit,
-    onTapCycleColor: () -> Unit,
-    onSaveCylinder: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = if (isSavedCylinder) "Edit Cylinder Configuration" else "New Cylinder Configuration",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "Size capacity, status & color theme",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-            }
-
-            Divider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-            // 1. CYLINDER STATUS
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Cylinder Status",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                HkSegmentedControl(
-                    segments = listOf(
-                        HkSegment(true, "Active (in use)", Icons.Default.LocalFireDepartment),
-                        HkSegment(false, "Used up", Icons.Default.History),
-                    ),
-                    selected = cylinder.isActive,
-                    onSelect = onStatusSelected
-                )
-            }
-
-            Divider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-            // 2. CYLINDER SIZE CAPACITY SELECTION
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Cylinder Size (Capacity)",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    CylinderSizeInfoList.forEach { info ->
-                        val isSelected = cylinder.sizeKg == info.sizeKg
-                        Surface(
-                            onClick = { onSizeSelected(info.sizeKg) },
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                            border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(52.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(vertical = 6.dp, horizontal = 2.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Text(
-                                    text = info.title,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            Divider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-            // 3. DYNAMIC COLOR SWATCHES PALETTE
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Color Palette",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "Tap swatch below to recolor",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(vertical = 4.dp)
-                ) {
-                    items(colors) { color ->
-                        val isSelected = color == cylinder.color
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(color)
-                                .clickable { onColorSelected(color) }
-                                .then(
-                                    if (isSelected) {
-                                        Modifier.border(
-                                            width = 3.dp,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            shape = CircleShape
-                                        )
-                                    } else {
-                                        Modifier.border(
-                                            width = 1.dp,
-                                            color = Color.Black.copy(alpha = 0.15f),
-                                            shape = CircleShape
-                                        )
-                                    }
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (isSelected) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = "Selected Color",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            Divider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-            // 4. PRIMARY SAVE / UPDATE BUTTON
-            HkButton(
-                text = if (isSavedCylinder) "Update ${cylinder.sizeKg} kg cylinder" else "Save new ${cylinder.sizeKg} kg cylinder",
-                onClick = onSaveCylinder,
-                size = HkButtonSize.Large,
-                leadingIcon = if (isSavedCylinder) Icons.Default.Save else Icons.Default.AddCircle,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-    }
-}
-
-/**
- * Tappable card displaying a picked date and triggering the date picker modal.
- */
-@Composable
-private fun DatePickerDisplayCard(
-    label: String,
-    emoji: String,
-    date: LocalDate,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-        ),
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = "$emoji $label",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = date.toString(),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
-    }
-}
-
-/**
- * Card representing an individual logged cylinder in the history log list.
- */
-@Composable
-private fun CylinderHistoryItemCard(
-    cylinder: GasCylinder,
-    isCurrentActive: Boolean,
-    isFocusedForEditing: Boolean,
-    onSelectForEditing: (GasCylinder) -> Unit,
-    onDelete: () -> Unit
-) {
-    Surface(
-        onClick = { onSelectForEditing(cylinder) },
-        shape = RoundedCornerShape(16.dp),
-        color = if (isFocusedForEditing) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f) else MaterialTheme.colorScheme.surface,
-        border = if (isFocusedForEditing) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-        tonalElevation = 1.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            // Color Circle Preview
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(cylinder.color)
-                    .border(1.dp, Color.Black.copy(alpha = 0.15f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "${cylinder.sizeKg}k",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-            }
-
-            // Cylinder Details
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = "${cylinder.sizeKg} kg Cylinder",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    if (isCurrentActive) {
-                        HkBadge("Active", HkBadgeTone.Success)
-                    } else {
-                        HkTag("Finished")
-                    }
-                }
-
-                Text(
-                    text = "Started: ${cylinder.usageStartDate} • ${cylinder.daysInUse}d in service",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                if (cylinder.notes.isNotBlank()) {
-                    Text(
-                        text = cylinder.notes,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            // Action Buttons
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                HkIconButton(
-                    icon = if (isFocusedForEditing) Icons.Default.Edit else Icons.Outlined.Edit,
-                    contentDescription = "Edit ${cylinder.sizeKg} kg cylinder",
-                    onClick = { onSelectForEditing(cylinder) },
-                    bare = true,
-                    tint = if (isFocusedForEditing) HkTheme.colors.primaryText else null
-                )
-                HkIconButton(
-                    icon = Icons.Outlined.Delete,
-                    contentDescription = "Delete ${cylinder.sizeKg} kg cylinder log",
-                    onClick = onDelete,
-                    bare = true
-                )
-            }
-        }
-    }
-}
-
-/**
- * Simple Material 3 DatePickerDialog wrapper.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SimpleDatePickerDialog(
-    initialDate: LocalDate,
-    onDateSelected: (LocalDate) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val datePickerState = rememberDatePickerState()
-
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val selectedMillis = datePickerState.selectedDateMillis
-                    if (selectedMillis != null) {
-                        val instant = Instant.fromEpochMilliseconds(selectedMillis)
-                        val localDate = instant.toLocalDateTime(TimeZone.UTC).date
-                        onDateSelected(localDate)
-                    } else {
-                        onDismiss()
-                    }
-                }
-            ) {
-                Text("Select Date", fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        }
-    ) {
-        DatePicker(state = datePickerState)
     }
 }

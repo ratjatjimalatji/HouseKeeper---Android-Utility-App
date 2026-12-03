@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import de.yanneckreiss.mlkittutorial.ui.theme.HkTheme
 
 /** Drawing height of a mini cylinder: the full drawing (190/225/265/305 dp) at the prototype's 0.157 scale. */
 internal fun miniCylinderHeight(sizeKg: Int): Dp = when (sizeKg) {
@@ -61,4 +62,12 @@ fun MiniGasCylinder(color: Color, sizeKg: Int, level: Double, modifier: Modifier
             }
         }
     }
+}
+
+/** memory.md › Gas: under 5 days Danger, under 10 Electricity amber (as warning text), otherwise Success. */
+@Composable
+internal fun gasDaysLeftColor(daysLeft: Int): Color = when {
+    daysLeft < 5 -> HkTheme.colors.danger
+    daysLeft < 10 -> HkTheme.colors.warning
+    else -> HkTheme.colors.success
 }
