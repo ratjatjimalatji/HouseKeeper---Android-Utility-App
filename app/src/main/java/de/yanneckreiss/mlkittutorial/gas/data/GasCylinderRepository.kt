@@ -64,8 +64,8 @@ class GasCylinderRepository @Inject constructor(
             color = DefaultGasCylinderColors[0],
             boughtDate = today,
             usageStartDate = today,
-            notes = "Standard 9kg propane cylinder for cooking and heating",
-            supplier = "Gas Depot",
+            notes = "",
+            supplier = "",
             isActive = true
         )
     }

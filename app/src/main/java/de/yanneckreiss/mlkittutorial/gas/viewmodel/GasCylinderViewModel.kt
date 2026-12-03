@@ -264,7 +264,7 @@ class GasCylinderViewModel @Inject constructor(
             boughtDate = today,
             usageStartDate = today,
             notes = "",
-            supplier = "Gas Depot",
+            supplier = "",
             isActive = true
         )
     }

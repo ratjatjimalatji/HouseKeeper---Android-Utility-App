@@ -50,10 +50,11 @@ data class CylinderSizeInfo(
 )
 
 val CylinderSizeInfoList: List<CylinderSizeInfo> = listOf(
-    CylinderSizeInfo(4, "4 kg", "Portable / Camping & Cooker", 20),
-    CylinderSizeInfo(9, "9 kg", "Standard BBQ & Patio Heater", 50),
-    CylinderSizeInfo(14, "14 kg", "Domestic Household & Stove", 85),
-    CylinderSizeInfo(48, "48 kg", "Commercial & Whole-House Heating", 240)
+    // Copy from design/hk-cylinder.js `HK_CYL_SIZES`.
+    CylinderSizeInfo(4, "4 kg", "Camping & cooker", 20),
+    CylinderSizeInfo(9, "9 kg", "BBQ & patio", 50),
+    CylinderSizeInfo(14, "14 kg", "Household stove", 85),
+    CylinderSizeInfo(48, "48 kg", "Whole-house heating", 240)
 )
 
 /**
@@ -67,7 +68,7 @@ data class GasCylinder(
     val boughtDate: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault()),
     val usageStartDate: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault()),
     val notes: String = "",
-    val supplier: String = "LPG Supplier",
+    val supplier: String = "",
     val isActive: Boolean = true,
     /**
      * The day a used-up cylinder ran out (the "Finished" date). Null for the active cylinder and for
