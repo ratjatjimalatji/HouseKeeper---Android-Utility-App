@@ -85,13 +85,13 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 
 | # | Feature | Spec | Compose target | Status | PR |
 | --- | --- | --- | --- | --- | --- |
-| 4.1 | **Reuse the Home utility tiles** as the utility picker (month-end value, selected border). `HkUtilityTile(selected=…, supportingIsValue=true)` is ready (#18); needs a month-end value per utility from `ReportsViewModel`. | 4.5 | replaces `UtilityToggleRow.kt` | ⬜ | |
-| 4.2 | Month chips + Custom chip | 4.5 | `MonthSelectorRow.kt` (month chips are `HkChip` since #16; the Custom chip is still missing) | 🟡 | |
-| 4.3 | Stat grid: next 7 days **with confidence**, month-end use, month-end cost, based on N readings | 4.4 | `ReportsProjectionCards.kt` | 🟡 | |
-| 4.4 | Daily usage as a **bar chart** (not line) with anomaly explanation | 4.4 | replaces `ReportsLineGraph.kt` | ⬜ | |
+| 4.1 | **Home utility tiles** as the utility picker: month-end (current month) or month use per utility, "—" without enough data, selected amber border, Tab role; skeleton tiles while loading | 4.5 | `ReportsScreen.kt` (`UtilityTiles`), `buildReportsState` | ✅ | #37 |
+| 4.2 | Month chips ("Dec 2026", past 6 months) + Custom chip (opens the period sheet) | 4.5 | `ReportsScreen.kt` (`MonthChips`) | ✅ | #37 |
+| 4.3 | Stat grid: next 7 days **with confidence**, month-end use, month-end cost, based on N readings. Gas: from cylinder swaps ("Based on N swaps", "At 0.30 kg/day"). | 4.4 | `ReportStatGrid.kt`, `GasReportCalculator.kt` | ✅ | #26, #37 |
+| 4.4 | Daily usage as a **bar chart** with an explanation under it (unusual days / "Estimated from cylinder swaps" for gas, bars spread evenly between swaps) | 4.4 | `DailyUsageChart.kt` (`HkBarChartCard` footnote) | ✅ | #25, #37 |
 | 4.5 | Tariff and cost in rand | 4.4 | `ReportsViewModel.kt` | ⬜ | |
-| 4.6 | Custom period sheet (presets + pick dates → usage, cost, confidence) | 4.4 | new sheet | ⬜ | |
-| 4.7 | Export sheet: PDF or CSV, share or copy link | 4.5 | `export/UtilityExportManager.kt` (CSV exists) | 🟡 | |
+| 4.6 | Custom period sheet: Next 7 / Next 14 / Until month-end + Pick dates → expected use, confidence and what it's based on. Cost waits for a tariff (4.5); no weather adjustment yet. | 4.4 | `ReportsSheets.kt` (`CustomPeriodSheet`), `PeriodEstimator.kt` | ✅ | #37 |
+| 4.7 | Export sheet: PDF report (period, totals, daily chart, reading list) or CSV readings, via the share sheet ✅ #37. Copy link ⛔ backend (S3 links); household name and "logged by" wait for households; gas export waits for cylinder history in the file. | 4.5 | `ReportsSheets.kt` (`ExportSheet`), `export/ReportExporter.kt` | 🟡 | #37 |
 | 4.8 | AI suggestion card with Helpful / Not relevant / Already doing this | 4.7 | new | ⛔ backend | |
 | 4.9 | Weather context on anomalies | 4.4 | `WeatherCorrelationEngine.kt` | 🟡 | |
 | 4.10 | Anomaly detection | 4.4 | `AnomalyDetector.kt` | ✅ | |
@@ -113,20 +113,21 @@ Rework of the existing `GasCylinderTrackerScreen`. Keep its behaviour and change
 
 | # | Feature | Spec | Compose target | Status | PR |
 | --- | --- | --- | --- | --- | --- |
-| 6.1 | Carousel: page 1 = dashed new cylinder; opens on the **active** cylinder; arrows + dots | 4.8 | `GasCylinderTrackerScreen.kt` (`CylinderHeroVisualCard`) | 🟡 | |
-| 6.2 | Cylinder drawing in its own colour, **height by size** (4/9/14/48 → 190/225/265/305) | 4.8 | `PropaneGasCylinderComposable.kt` | ✅ (restyle decal) | |
-| 6.3 | **Projected gas level** on the drawing (faded empty part + dashed line) | 4.8 | `PropaneGasCylinderComposable.kt` add `level` | ⬜ | |
-| 6.4 | Side panel: days left (urgency colour), % and kg left, empty date | 4.8 | `GasCylinderTrackerScreen.kt` | ⬜ | |
-| 6.5 | 14-day "gas left" projection bars (today in cylinder colour) | 4.8 | new | ⬜ | |
+| 6.1 | Carousel: page 1 = dashed new cylinder; opens on the **active** cylinder (active first, then newest); status badge, arrows + "2/3", dots | 4.8 | `GasCylinderTrackerScreen.kt` (`CylinderHeroVisualCard`) | ✅ | #34 |
+| 6.2 | Cylinder drawing in its own colour, **height by size** (4/9/14/48 → 190/225/265/305); new-cylinder decal and dashed outline in amber with the size | 4.8 | `PropaneGasCylinderComposable.kt` | ✅ | #34 |
+| 6.3 | **Projected gas level** on the drawing (faded empty part + dashed line) | 4.8 | `PropaneGasCylinderComposable.kt` `level` | ✅ | #34 |
+| 6.4 | Side panel: days left (urgency colour), % and kg left, empty date, past cylinders; new = "Starts full" + runs-out date; used up = "Lasted" + kg/day | 4.8 | `GasCylinderTrackerScreen.kt`, `GasHeroPanels` | ✅ | #34 |
+| 6.5 | 14-day "gas left" projection bars (today in cylinder colour) | 4.8 | `GasLeftChart` on `HkBarChart` | ✅ | #34 |
 | 6.6 | Projection from **past cylinders' kg/day** (average of size ÷ days lasted; a finished cylinder lasts until the next one's start; default from `CylinderSizeInfoList`) | 4.8 | `gas/model/GasProjection.kt` | ✅ (used on Home; tracker panel is 6.4) | #27 |
 | 6.7 | Details card: Status segmented (Active / Used up) | 4.8 | `DynamicColorPaletteSection` | ✅ | #16 |
-| 6.8 | Size options with mini cylinders at real proportions in the chosen colour | 4.8 | `DynamicColorPaletteSection` | 🟡 restyle | |
-| 6.9 | Colour swatch row (9 colours, Text-coloured selection ring) + tap cylinder to cycle | 4.8 | `DynamicColorPaletteSection` | 🟡 restyle | |
-| 6.10 | Collapsible service dates & details (bought, start, supplier, notes, in service / stored) | 4.8 | existing card | 🟡 restyle | |
-| 6.11 | Save / Update with loading + UNDO snackbar | 4.8 | existing | 🟡 restyle | |
-| 6.12 | History rows: **mini cylinder in its real colour and size** (not a generic icon), kg/day, active level, delete with UNDO | 4.8 | `CylinderHistoryItemCard` | 🟡 | |
-| 6.13 | Swap cylinder → new page; saving makes the old one finished | 4.8 | `GasCylinderViewModel.kt` | 🟡 | |
+| 6.8 | Size options with mini cylinders at real proportions in the chosen colour (grey when not selected), prototype copy ("BBQ & patio") | 4.8 | `GasTrackerDetails.kt` (`SizeOption`) | ✅ | #36 |
+| 6.9 | Colour swatch row (9 colours, white check + Text-coloured ring, colour name, 44 dp targets with TalkBack names) + tap cylinder to cycle | 4.8 | `GasTrackerDetails.kt` (`ColorSwatch`) | ✅ | #36 |
+| 6.10 | Collapsible service dates & details (bought, started using, finished for used-up, in service / stored first, supplier, notes) | 4.8 | `GasTrackerDetails.kt` (`ServiceDatesSection`) | ✅ | #36 |
+| 6.11 | Save / Update (large primary, names the size) + UNDO snackbar. No loading state: the save is local and instant. | 4.8 | `GasCylinderTrackerScreen.kt` | ✅ | #36 |
+| 6.12 | History rows: **mini cylinder in its real colour and size** (active filled to its level), colour · supplier, dates · days, Active % / Finished, kg/day (est. for active), delete with UNDO; focused row tinted | 4.8 | `GasTrackerHistory.kt` | ✅ | #36 |
+| 6.13 | Swap cylinder (under the hero for the active one) → new page; saving makes the old one finished on the new start | 4.8 | `GasCylinderTrackerScreen.kt`, `GasCylinderViewModel.kt` | ✅ | #36 |
 | 6.14 | Order gas: size chips 4/9/14/48, supplier list (sponsored label), prices | 4.8 | new `OrderGasScreen` | ⛔ supplier data | |
+| 6.16 | **Finished date** on used-up cylinders (Service dates; between start and today; Used up dates it today, Active clears it; a swap ends the old one on the new start). kg/day and "Lasted" use it, falling back to the next cylinder's start. Prototype updated first. | 4.8 | `GasCylinder.finishedDate`, `GasProjection.endOf` | ✅ | #35 |
 | 6.15 | Supplier sheet → send on WhatsApp → "Order sent" card → Mark delivered = new active cylinder | 4.8 | new | ⛔ supplier data | |
 
 ## 7. Notifications & Settings (`#notifications`, `#notifsettings`, `#settings`)
@@ -152,7 +153,7 @@ Each screen above is only done when these states are built too.
 | 8.4 | Household · only you | `#eHouse` | ⬜ |
 | 8.5 | History · no readings ("No readings yet" + Scan button, per utility) | `#eHist` | ✅ #31 |
 | 8.6 | Notifications · all caught up | `#eNotif` | ⬜ |
-| 8.7 | Gas · no cylinder (banner + new cylinder page) | `#eGas` | ⬜ |
+| 8.7 | Gas · no cylinder (info banner + new cylinder page + "No cylinders logged yet") | `#eGas` | ✅ #36 |
 | 8.8 | Order · no suppliers near you | `#eOrder` | ⬜ |
 | 8.9 | Scanner · can't find a reading | `#eScan` | ⬜ |
 | 8.10 | Loading skeletons (Home, Reports, Household). Building blocks ready in 0.9 (#19); wire up per screen. | Data → Loading | ⬜ |
@@ -179,6 +180,10 @@ Each screen above is only done when these states are built too.
 
 | Date | Change | PR |
 | --- | --- | --- |
+| 2026-12-03 | 4.1–4.4 and 4.6 done, 4.7 partly: Reports rebuilt from `#reports` with the Home tiles, month + Custom chips, gas from cylinder swaps, the custom period sheet and PDF/CSV export. Old readings list, `UtilityToggleRow`, `MonthSelectorRow` and `TrendsProjectionEngine` removed. | #37 |
+| 2026-12-03 | 6.8–6.13 and 8.7 done: gas tracker details card, history rows, Swap cylinder and the no-cylinder state; screen split into hero / details / history files. | #36 |
+| 2026-12-03 | 6.16 done (user request): finished date for used-up cylinders, added to the prototype first; kg/day uses it. | #35 |
+| 2026-12-02 | 6.1–6.5 done: gas tracker hero with the projected level on the cylinder, side panel and 14-day bars. Fixed a first save archiving the unsaved default cylinder. | #34 |
 | 2026-12-02 | 2.9 done: log a top-up; new `top_ups` table with the first real Room migration (v1→v2, readings kept); run-out adds top-ups since the last reading. | #32 |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
 | 2026-12-02 | 2.10 and 8.5 done: reading history rebuilt and reachable from Usage; old ledger screen removed. | #31 |

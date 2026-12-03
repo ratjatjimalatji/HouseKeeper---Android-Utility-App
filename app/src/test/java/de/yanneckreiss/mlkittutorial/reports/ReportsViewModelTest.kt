@@ -3,7 +3,6 @@ package de.yanneckreiss.mlkittutorial.reports
 import de.yanneckreiss.mlkittutorial.entry.data.local.Entry
 import de.yanneckreiss.mlkittutorial.entry.domain.repository.IEntryRepository
 import de.yanneckreiss.mlkittutorial.gas.data.GasCylinderRepository
-import de.yanneckreiss.mlkittutorial.reports.domain.util.TrendsProjectionEngine
 import de.yanneckreiss.mlkittutorial.reports.viewmodel.ReportsViewModel
 import io.mockk.coVerify
 import io.mockk.every
@@ -28,6 +27,9 @@ import org.junit.Test
 class ReportsViewModelTest {
 
     private val repo = mockk<IEntryRepository>(relaxed = true)
+    private val gasRepo = mockk<GasCylinderRepository>(relaxed = true).also {
+        every { it.cylinderHistory } returns MutableStateFlow(emptyList())
+    }
 
     @Before
     fun setUp() {
@@ -41,7 +43,7 @@ class ReportsViewModelTest {
 
     private fun viewModel(initial: List<Entry>): ReportsViewModel {
         every { repo.getAllEntries() } returns MutableStateFlow(initial)
-        return ReportsViewModel(repo, mockk<GasCylinderRepository>(relaxed = true), TrendsProjectionEngine())
+        return ReportsViewModel(repo, gasRepo)
     }
 
     @Test
@@ -53,7 +55,7 @@ class ReportsViewModelTest {
         coVerify(exactly = 0) { repo.insertSingle(any()) }
         val state = vm.uiState.value
         assertFalse(state.isLoading)
-        assertEquals(0, state.loggedReadingsCount)
+        assertEquals(0, state.stats.readingsInMonth)
         assertFalse(state.dailyUsage.hasEnoughData)
     }
 
@@ -69,7 +71,7 @@ class ReportsViewModelTest {
     @Test
     fun `loading until the first emission`() {
         every { repo.getAllEntries() } returns kotlinx.coroutines.flow.emptyFlow()
-        val vm = ReportsViewModel(repo, mockk(relaxed = true), TrendsProjectionEngine())
+        val vm = ReportsViewModel(repo, gasRepo)
         assertTrue(vm.uiState.value.isLoading)
     }
 }
