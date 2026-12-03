@@ -1,5 +1,11 @@
 package de.yanneckreiss.mlkittutorial.settings.ui
 
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.outlined.Notifications
+import de.yanneckreiss.mlkittutorial.ui.components.HkIconTone
+import de.yanneckreiss.mlkittutorial.ui.components.HkIconBadge
+import de.yanneckreiss.mlkittutorial.ui.components.HkListRow
+import de.yanneckreiss.mlkittutorial.ui.components.HkCard
 import de.yanneckreiss.mlkittutorial.ui.components.HkIconButton
 import de.yanneckreiss.mlkittutorial.ui.components.HkBadgeTone
 import de.yanneckreiss.mlkittutorial.ui.components.HkBadge
@@ -42,6 +48,8 @@ import de.yanneckreiss.mlkittutorial.settings.viewmodel.SettingsViewModel
 @Composable
 fun SettingsScreen(
     onNavigateBack: (() -> Unit)?,
+    notificationsSummary: String = "",
+    onOpenNotificationSettings: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val selectedModel by viewModel.selectedModel.collectAsStateWithLifecycle()
@@ -85,6 +93,19 @@ fun SettingsScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+
+            // Notifications (prototype #settings › App): opens #notifsettings.
+            item {
+                HkCard(contentPadding = PaddingValues(0.dp)) {
+                    HkListRow(
+                        title = "Notifications",
+                        supportingText = notificationsSummary,
+                        leading = { HkIconBadge(Icons.Outlined.Notifications, HkIconTone.Neutral) },
+                        trailing = { Icon(Icons.Default.ChevronRight, null, tint = HkTheme.colors.text2) },
+                        onClick = onOpenNotificationSettings,
+                    )
+                }
+            }
 
             // ========================================================
             // 1. INFORMATIONAL BANNER: SLASHED ZERO RECOGNITION
