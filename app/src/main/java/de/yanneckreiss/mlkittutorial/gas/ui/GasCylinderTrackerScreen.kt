@@ -94,6 +94,7 @@ fun GasCylinderTrackerScreen(
     val activeCylinder by gasViewModel.activeCylinder.collectAsStateWithLifecycle()
     val cylinderHistory by gasViewModel.cylinderHistory.collectAsStateWithLifecycle()
     val allSavedCylinders by gasViewModel.allSavedCylinders.collectAsStateWithLifecycle()
+    val newCylinderDraft by gasViewModel.newCylinderDraft.collectAsStateWithLifecycle()
 
     // Date picker dialog states
     var showBoughtDatePicker by remember { mutableStateOf(false) }
@@ -137,6 +138,7 @@ fun GasCylinderTrackerScreen(
                     focusedCylinder = editingCylinder,
                     isSavedCylinder = carousel.any { it.id == editingCylinder.id },
                     today = today,
+                    newCylinderDraft = newCylinderDraft,
                     onSelectCylinder = { gasViewModel.loadCylinderForEditing(it) },
                     onAddNewCylinder = { gasViewModel.resetToNewCylinder() },
                     onTapCycleColor = { gasViewModel.onCycleColor() }
@@ -425,6 +427,7 @@ private fun CylinderHeroVisualCard(
     focusedCylinder: GasCylinder,
     isSavedCylinder: Boolean,
     today: LocalDate,
+    newCylinderDraft: GasCylinder?,
     onSelectCylinder: (GasCylinder) -> Unit,
     onAddNewCylinder: () -> Unit,
     onTapCycleColor: () -> Unit,
@@ -502,7 +505,11 @@ private fun CylinderHeroVisualCard(
             val isNew = page == 0
             // The focused page shows the form's draft, so size/colour/status edits preview live.
             val shown = when {
-                isNew -> if (isSavedCylinder) GasCylinder(usageStartDate = today, boughtDate = today) else focusedCylinder
+                isNew -> when {
+                    !isSavedCylinder -> focusedCylinder
+                    // Keep the size and colour picked before swiping away.
+                    else -> newCylinderDraft ?: GasCylinder(usageStartDate = today, boughtDate = today)
+                }
                 savedCylinders[page - 1].id == focusedCylinder.id -> focusedCylinder
                 else -> savedCylinders[page - 1]
             }

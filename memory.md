@@ -153,6 +153,7 @@ The design pages open straight from disk in a browser. There is no build step.
 - **Tracker hero (`GasHeroPanels`, `CylinderHeroVisualCard`, #34):**
   - Carousel pages come from **saved history only** (`carouselOrder`: active first, then newest start). The repository's `activeCylinder` is a default when nothing is saved, so it is never a page. The pager opens on the focused (active) cylinder via `initialPage`, and focus follows `settledPage`, not `currentPage` (mid-swipe pages used to reset the draft).
   - The focused page draws the form's draft, so size/colour/status edits preview live.
+  - The unsaved new cylinder is kept in `GasCylinderViewModel.newCylinderDraft` while the user looks at saved cylinders, so its size and colour survive swiping away and back (the user asked for this). It's cleared once saved.
   - A used-up cylinder's "Lasted" = until the next cylinder's start. With no later cylinder it shows "—" and "ends when the next cylinder starts", never a made-up end.
   - New-cylinder caption says "at your X kg/day" only with a learned rate; otherwise "at a typical X kg/day".
   - The new-cylinder page keeps the chosen colour (the prototype greys it), because the caption asks the user to pick a colour and the drawing is the preview.

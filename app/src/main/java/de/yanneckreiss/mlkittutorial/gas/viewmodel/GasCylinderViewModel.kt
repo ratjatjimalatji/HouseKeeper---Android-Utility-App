@@ -40,6 +40,22 @@ class GasCylinderViewModel @Inject constructor(
     private val _editingCylinder = MutableStateFlow(repository.activeCylinder.value)
     val editingCylinder: StateFlow<GasCylinder> = _editingCylinder.asStateFlow()
 
+    /**
+     * The unsaved new cylinder (carousel page 1). Kept while the user looks at saved cylinders,
+     * so the size and colour they picked are still there when they come back.
+     */
+    private val _newCylinderDraft = MutableStateFlow<GasCylinder?>(null)
+    val newCylinderDraft: StateFlow<GasCylinder?> = _newCylinderDraft.asStateFlow()
+
+    private fun isSaved(cylinder: GasCylinder): Boolean =
+        repository.cylinderHistory.value.any { it.id == cylinder.id }
+
+    /** Remember the form's cylinder as the new-cylinder draft if it isn't saved yet. */
+    private fun keepNewDraft() {
+        val current = _editingCylinder.value
+        if (!isSaved(current)) _newCylinderDraft.value = current
+    }
+
     val availableColors: List<Color> = DefaultGasCylinderColors
     val sizeOptions: List<Int> = GasCylinderSizeOptions
 
@@ -197,6 +213,7 @@ class GasCylinderViewModel @Inject constructor(
     fun saveActiveCylinder() {
         captureSnapshot()
         val current = _editingCylinder.value
+        if (_newCylinderDraft.value?.id == current.id) _newCylinderDraft.value = null
         val all = allSavedCylinders.value
         val exists = all.any { it.id == current.id }
 
@@ -224,6 +241,7 @@ class GasCylinderViewModel @Inject constructor(
      * Select an existing cylinder from history to edit or view.
      */
     fun loadCylinderForEditing(cylinder: GasCylinder) {
+        if (cylinder.id != _editingCylinder.value.id) keepNewDraft()
         _editingCylinder.value = cylinder
     }
 
@@ -231,6 +249,11 @@ class GasCylinderViewModel @Inject constructor(
      * Reset editing state to a fresh new cylinder.
      */
     fun resetToNewCylinder() {
+        if (!isSaved(_editingCylinder.value)) return // already on the new cylinder
+        _newCylinderDraft.value?.let {
+            _editingCylinder.value = it
+            return
+        }
         val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
         _editingCylinder.value = GasCylinder(
             sizeKg = 9,
