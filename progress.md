@@ -60,17 +60,17 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 
 | # | Feature | Spec | Compose target | Status | PR |
 | --- | --- | --- | --- | --- | --- |
-| 2.1 | Camera scan, electricity + water | 4.3 | `ui/camera/CameraScreen.kt` | 🟡 restyle | |
-| 2.2 | Top bar shows the OCR model in use (tap to cycle) + torch | 4.3, 4.9 | `CameraScreen.kt`, `ocr/OcrModelManager.kt` | 🟡 | |
-| 2.3 | Utility switch (Electricity / Water) on the scanner | 4.3 | `CameraScreen.kt` | 🟡 | |
-| 2.4 | Digit-by-digit result; unsure digit highlighted; **tap a digit to fix it** | 4.3 | new `ReadingDigits` | ⬜ | |
-| 2.5 | Sense check on the scanner ("+11.2 kWh · normal" / lower than last) | 4.3 | `MeterReadingParser.kt` + new | ⬜ | |
-| 2.6 | Scanner states: scanning, reading found, nothing found (torch, type) | 4.3 | `CameraScreen.kt` | ⬜ | |
-| 2.7 | "Type the reading" prefilled from the scan; live sense checks (lower, far above normal, invalid) via `HkReadingField` status/message | 4.3 | Scanner manual panel in `CameraScreen.kt`. ⚠️ `view/EnterElectricityReading.kt` (`EnterToDoDetails`) is never called: reuse or delete it here. | 🟡 | |
+| 2.1 | Camera scan, electricity + water: full-screen camera, panel per `#scanE` / `#scanW`; saves a real reading (previous value, units since, days) and returns Home with "Reading saved" + UNDO | 4.3 | `ui/camera/CameraScreen.kt`, `ScannerViewModel` | ✅ | #41 |
+| 2.2 | Top pills: close, model in use ("7-SEGMENT MODEL"; tap cycles downloaded models, a snackbar points to Settings when only ML Kit is there), torch (hidden without a flash). The model's slashed-zero normalisation now actually runs (the analyzer was never given the manager). | 4.3, 4.9 | `CameraScreen.kt`, `ocr/OcrModelManager.kt` | ✅ | #41 |
+| 2.3 | Utility switch (Electricity / Water) on the scanner, switched in place; Type opens `manual/<utility>` for the selected one | 4.3 | `CameraScreen.kt` | ✅ | #41 |
+| 2.4 | Digit-by-digit result (`HkReadingDigits` + `HkDigitPad`): shown once 2 of the last 5 frames agree; the digit the frames disagreed on gets the amber "?"; tap a digit to fix it. Electricity without "kWh" falls back to the longest digit run, like water. | 4.3 | `ui/components/HkReadingDigits.kt`, `ScanConsensus` | ✅ | #41 |
+| 2.5 | Sense check line ("since yesterday · +11.2 kWh · normal", amber for lower / higher / far above normal), same rules as typing (`senseCheck`) | 4.3 | `ui/camera/ScanModels.kt` | ✅ | #41 |
+| 2.6 | Scanner states: looking for digits (shimmer, Save disabled), reading found, can't find a reading after 8 s (torch + Type the reading); torch on from there looks again | 4.3 | `CameraScreen.kt` | ✅ | #41 |
+| 2.7 | Type a reading (`manual/{utility}?prefill=`, prototype `#manual`): Electricity / Water switch, reading field prefilled from the scanner, live sense checks (last reading, invalid, lower or higher than last by meter direction, far above the recent rate, looks normal) with "Save anyway", When row with a date + time picker for back-dated readings, Save → Home with UNDO snackbar. Opened from the scanner's "Can't scan? Type the reading" and the no-camera-permission screen. The scanner's inline type panel and the unused `view/EnterElectricityReading.kt` were removed. "Keep a photo" waits for 2.11. | 4.3 | `manual/` | ✅ | #33 |
 | 2.8 | Save → snackbar with UNDO | 4.3 | existing | ✅ (PR #3, restyle with 0.10) | |
 | 2.9 | Log a top-up: amount paid (optional, R), units received (kWh), live preview (NOW / AFTER THIS TOP-UP with ~days and R per kWh), Save with UNDO snackbar. Stored in a new `top_ups` table (Room v2, `MIGRATION_1_2`); top-ups since the last reading add to the run-out balance on Home, Usage and the form; shown in Home activity. Opened from both heroes' Log top-up. | 4.3 | `topup/` | ✅ | #32 |
 | 2.10 | Reading history (`history/{utility}`): Electricity / Water switch, every reading newest first ("Today 16:40", "Wed 28 Oct"), delete behind "Delete this reading?" (Danger "Delete reading", locks while deleting), CSV export from the app bar, empty + loading states. Opened from Usage's history icon and "See all". Old ledger screen and its 8 components deleted (they showed invented projections). Sync badges wait for sync (8.11); the prototype's ad strip isn't built (no ads yet). | 4.3 | `history/ReadingHistoryScreen.kt` | ✅ | #31 |
-| 2.11 | Optional meter photo ("Keep a photo") | 4.3 | new | ⛔ S3 | |
+| 2.11 | Optional meter photo ("Keep a photo"); the row is left off `#manual` until then | 4.3 | new | ⛔ S3 | |
 
 ## 3. Usage (`#usageE`, `#usageW`)
 
@@ -154,7 +154,7 @@ Each screen above is only done when these states are built too.
 | 8.6 | Notifications · all caught up | `#eNotif` | ⬜ |
 | 8.7 | Gas · no cylinder (banner + new cylinder page) | `#eGas` | ⬜ |
 | 8.8 | Order · no suppliers near you | `#eOrder` | ⬜ |
-| 8.9 | Scanner · can't find a reading | `#eScan` | ⬜ |
+| 8.9 | Scanner · can't find a reading | `#eScan` | ✅ #41 |
 | 8.10 | Loading skeletons (Home, Reports, Household). Building blocks ready in 0.9 (#19); wire up per screen. | Data → Loading | ⬜ |
 | 8.11 | Offline save → "waiting to sync" → synced | Network → Offline | ⛔ backend |
 | 8.12 | Remove sample-data seeding: `ReportsViewModel` inserted fake readings into an empty database, so a new user lost the first-run state (8.1) once Reports opened, and saw made-up history. Removed; Reports shows skeletons until Room answers. | — | ✅ #28 |
@@ -179,6 +179,8 @@ Each screen above is only done when these states are built too.
 
 | Date | Change | PR |
 | --- | --- | --- |
+| 2026-12-03 | 2.1–2.6 and 8.9 done: scanner restyled to `#scanE` / `#scanW` / `#eScan`; digits agreed across frames with an unsure digit to fix; sense check; real saved readings with UNDO. Stacked on #33. | #41 |
+| 2026-12-02 | 2.7 done: Type a reading screen with direction-aware sense checks and back-dating; the scanner links to it. | #33 |
 | 2026-12-02 | 2.9 done: log a top-up; new `top_ups` table with the first real Room migration (v1→v2, readings kept); run-out adds top-ups since the last reading. | #32 |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
 | 2026-12-02 | 2.10 and 8.5 done: reading history rebuilt and reachable from Usage; old ledger screen removed. | #31 |

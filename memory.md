@@ -28,11 +28,19 @@ The design pages open straight from disk in a browser. There is no build step.
 - **Utility tiles are one component used twice.** On Home they open the scanner and show "last logged". On Reports they pick the utility, show the month-end value, and the selected tile gets a 2 dp amber border.
 - **Scan button**: a raised amber button in the centre of the bottom nav on every tab. Four tabs: Home, Reports, Household, Settings.
 - **The scanner shows** the OCR model in use, the utility switch, a Type option, and a digit-by-digit result where an unsure digit can be tapped to fix.
+- **Scanner (#41):**
+  - ML Kit's text recognizer gives no per-digit confidence. `ScanConsensus` reads one frame a second and shows a number once 2 of the last 5 frames agree; the digit that differing frames of the same shape disagreed on most is the "unsure" one. Leading zeros are dropped ("03745.6" → "3745.6").
+  - Once a digit is touched, new frames no longer change the digits.
+  - "Can't find a reading" after 8 s without a number (`NOTHING_AFTER_MS`); switching utility, switching model or turning the torch on from there starts again.
+  - Scans are saved like typed readings (`manualEntry` with description `[<Utility>] [Actual] <Utility> Meter Scan`), and both use `onReadingSaved` in `AppNavHost`: back to Home, "Reading saved" + UNDO via `AppUndoViewModel`.
+  - The scanner sets the status bar to the `camera` colour with light icons and the navigation bar to `bg`, and restores them on leaving (the theme isn't edge-to-edge).
+  - The model pill only cycles models that are downloaded.
+  - Parsing: a number followed by "kWh" (electricity) or "m³"/"L" (water) wins; otherwise both fall back to the longest run of 3+ digits, because prepaid displays often show no unit. A serial number on a label can be picked up in that fallback; the frame consensus and the sense check are the safety net.
 - **Activity is shown in a card** (avatar, action, mono value, when), never as loose text.
 - **Gas cylinders always appear in their own colour and size proportions**, including list rows and the Home gas row. Never use a generic gas icon for a cylinder.
 - **Report stats**: next 7 days with a confidence badge, month-end use, month-end cost, and what it's based on.
 - **Every screen designs its empty, loading and error states.** An empty state says what's missing and why it matters, and gives one action.
-- **Undo over confirm.** Saves show a snackbar with UNDO. When the screen closes on save (top-up), the snackbar is shown by the app-level `HkSnackbarHost` in `AppNavHost`'s Scaffold, and UNDO goes through an activity-scoped ViewModel. Only irreversible actions open a confirmation dialog, and its button names the action.
+- **Undo over confirm.** Saves show a snackbar with UNDO. When the screen closes on save (top-up, typed reading), the snackbar is shown by the app-level `HkSnackbarHost` in `AppNavHost`'s Scaffold, and UNDO goes through an activity-scoped ViewModel (`core/undo/AppUndoViewModel`). Only irreversible actions open a confirmation dialog, and its button names the action.
 
 ## Utility types (`entry/data/local/UtilityType.kt`)
 
@@ -165,7 +173,8 @@ The design pages open straight from disk in a browser. There is no build step.
 - Kotlin, Jetpack Compose, Material 3, MVVM with `StateFlow`, Hilt, Room, CameraX, ML Kit. `minSdk 28`, `targetSdk 34`.
 - **Package** `de.yanneckreiss.mlkittutorial`, **applicationId** `de.yanneckreiss.cameraxtutorial`. Both must be renamed before the first Play Store upload (progress 9.5).
 - The app is still branded "House Check". The final name is an open decision (spec §9 Q8).
-- **Unreachable code:** `EnterToDoDetails` in `view/EnterElectricityReading.kt` is never called (progress 2.7). The old `EntriesHistoryScreen` ledger and its components were deleted in #31.
+- **Unreachable code:** none known in the scanner. The duplicate `MainScreen` in `CameraScreen.kt` and `EntryViewModel.addScannedReading` (made-up weather, wrong "units since") were removed in #41; `view/EnterElectricityReading.kt` in #33; the old `EntriesHistoryScreen` ledger in #31.
+- **Sense checks follow the meter's direction** (`manual/ManualEntryModels.kt`). Water always counts up; electricity is inferred by majority. Lower on a meter that counts up warns "check the digits"; higher on a prepaid (counting-down) meter suggests logging a top-up. "Far above normal" means more than 3× the recent daily rate over the days since the last reading, and is skipped without a rate. The prototype's fixed 60 kWh / 5 threshold isn't used: water is stored in litres. Warnings never block saving.
 - **No sample data, in any build** (#28). Screens show the household's own readings or their empty state. `ReportsViewModel` used to insert ~42 fake readings (ids 1000–1041, Aug–Oct 2026) into an empty database; installs that opened Reports before #28 still have them (progress 8.13). The emulator's Home data is that seed, not real readings. `IEntryRepository.seedSampleData()` / `EntryViewModel.seedDemoData()` are leftover no-ops.
 - **Room schema changes need a hand-written `Migration`** (#32). The database is version 2 (`top_ups` added by `MIGRATION_1_2`). There is no `fallbackToDestructiveMigration` any more, because it would wipe every reading. Open the database only through `AppDatabase.build(context)` (Hilt and the anomaly worker both do), bump the version, add the migration there, and copy the `CREATE TABLE` SQL Room expects exactly.
 - **Top-ups** (`topup/data/TopUp.kt`, table `top_ups`: date, timestamp, `units_kwh`, nullable `amount_rand`) are electricity only. They are separate from readings, so a prepaid meter's jump up isn't counted as use. `RunOutCalculator.outlook(readings, today, topUps)` steps from the last reading through each later top-up to today at the recent rate, never below 0, so a top-up after running out starts from 0. A top-up on the last reading's day counts if logged after that reading, or if the reading has no time.
@@ -175,6 +184,8 @@ The design pages open straight from disk in a browser. There is no build step.
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-03 | Electricity scans fall back to the longest run of digits when no "kWh" is read, like water (user's call): prepaid displays often show no unit. |
+| 2026-12-03 | Scanner "unsure" digit comes from disagreement across frames, because ML Kit gives no per-digit confidence. Scans save real readings like typed ones; the old scan save that invented weather was removed. |
 | 2026-11-26 | Chose Amber Daylight (layout B + C's tiles) out of three explorations and three light themes. |
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
@@ -201,3 +212,4 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-30 | Removed natural gas as a utility. Gas means LPG cylinders only. Legacy gas descriptions map to Propane, and sample data seeds Water instead (PR: feature/remove-natural-gas-utility). |
 | 2026-11-29 | `design/prototype.html` (+ design system) is the source of truth for UI and behaviour. The spec guides scope and rules. `/advisor` is consulted for architecture, prototype/spec conflicts and high-risk steps. `/gitflow` is used for every change. |
 | 2026-12-02 | Top-ups get their own `top_ups` table (user's choice over storing them as readings), with the first real Room migration (v1→v2) and no destructive fallback. Run-out adds top-ups since the last reading. Verified on the emulator: 40 readings survive the upgrade. |
+| 2026-12-02 | Typing a reading is its own screen (prototype `#manual`), not the scanner's inline panel. Sense checks follow the meter's direction, because the prototype's "lower than last → log a top-up" copy only makes sense on a prepaid meter. Readings can be back-dated with a date + time picker. "Keep a photo" is left off until photo storage (2.11). |

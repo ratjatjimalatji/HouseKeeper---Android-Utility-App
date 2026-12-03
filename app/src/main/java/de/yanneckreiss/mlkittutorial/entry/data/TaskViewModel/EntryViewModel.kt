@@ -368,51 +368,6 @@ class EntryViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Backward-compatible method used by ML Kit Camera Screen
-     */
-    fun addScannedReading(
-        kwhStr: String,
-        description: String? = null,
-        utilityType: UtilityType = UtilityType.ELECTRICITY
-    ) {
-        viewModelScope.launch {
-            val readingValue = kwhStr.toDoubleOrNull() ?: return@launch
-            val now = System.currentTimeMillis()
-            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-            val dateStr = sdf.format(Date(now))
-            val cal = Calendar.getInstance()
-
-            val tag = "[${utilityType.displayName}]"
-            val baseDescription = description?.takeIf { it.isNotBlank() } ?: "${utilityType.displayName} Meter Scan"
-            val taggedDescription = if (baseDescription.contains(tag)) {
-                baseDescription
-            } else {
-                "$tag [Actual] $baseDescription"
-            }
-
-            val newEntry = Entry(
-                timestamp = now.toString(),
-                date = dateStr,
-                weekNumber = cal.get(Calendar.WEEK_OF_YEAR),
-                monthKey = (cal.get(Calendar.MONTH) + 1).toString(),
-                meterReading = readingValue,
-                previousReadingValue = 0.0,
-                unitsConsumedSinceLastVisit = readingValue,
-                daysElapsedSinceLastReading = 1,
-                weatherScore = 4.2,
-                temperatureCelsius = 22.0,
-                cloudCoverage = 15.0,
-                precipitation = 0.0,
-                windSpeedKms = 8.0,
-                visibilityKms = 10.0,
-                description = taggedDescription
-            )
-            val newId = repository.insertSingle(newEntry).toInt()
-            lastUndoAction = UndoEntryAction.Added(newId)
-        }
-    }
-
     private fun buildChartDataPoints(
         entries: List<Entry>,
         horizon: TimeHorizon
