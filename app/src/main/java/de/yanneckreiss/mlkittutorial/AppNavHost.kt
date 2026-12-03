@@ -183,7 +183,6 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
         // Gas Cylinder & Meter Logging Screen
         composable(AppRoutes.GAS_METER) {
             GasCylinderTrackerScreen(
-                entryViewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() }
             )
         }

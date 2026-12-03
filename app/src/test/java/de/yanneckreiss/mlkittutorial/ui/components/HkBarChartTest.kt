@@ -21,6 +21,13 @@ class HkBarChartTest {
     }
 
     @Test
+    fun ownColourIsSolidButSelectionStillWins() {
+        val cylinder = androidx.compose.ui.graphics.Color(0xFF1976D2)
+        assertEquals(HkBarStyle(cylinder, false), hkBarStyle(c, HkBarKind.Projected, selected = false, color = cylinder))
+        assertEquals(HkBarStyle(c.text, false), hkBarStyle(c, HkBarKind.Normal, selected = true, color = cylinder))
+    }
+
+    @Test
     fun tapMapsToTheRightSlot() {
         assertEquals(0, hkBarIndexAt(0f, 300f, 30))
         assertEquals(14, hkBarIndexAt(145f, 300f, 30))

@@ -409,6 +409,7 @@ gas(){
       ${S.svcOpen?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
         <div class="field"><label class="field-label">Bought</label><label class="input" style="height:46px"><input type="date" data-field="bought" value="${d.bought||''}" style="font:400 14px var(--font)"></label></div>
         <div class="field"><label class="field-label">Started using</label><label class="input" style="height:46px"><input type="date" data-field="start" value="${d.start||''}" style="font:400 14px var(--font)"></label></div></div>
+        ${!d.active?`<div class="field" style="margin-top:8px"><label class="field-label">Finished</label><label class="input" style="height:46px"><input type="date" data-field="end" value="${d.end||''}" min="${d.start||''}" max="${TODAY}" style="font:400 14px var(--font)"></label><span class="field-help">The day it ran out. Used to learn your kg/day.</span></div>`:''}
         ${svcDays}
         <div class="field" style="margin-top:10px"><label class="field-label">Supplier</label><label class="input" style="height:46px">${icon('storefront','sm muted')}<input data-field="supplier" value="${d.supplier||''}" placeholder="e.g. Afrigas"></label></div>
         <div class="field" style="margin-top:10px"><label class="field-label">Notes</label><label class="input" style="height:46px">${icon('edit_note','sm muted')}<input data-field="notes" value="${d.notes||''}" placeholder="e.g. Kitchen stove"></label></div>`:''}
