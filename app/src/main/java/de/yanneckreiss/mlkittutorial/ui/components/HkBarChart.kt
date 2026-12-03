@@ -196,6 +196,8 @@ fun HkBarChartCard(
     hasData: Boolean = true,
     emptyTitle: String = "Not enough readings yet",
     emptyMessage: String = "Log 2 readings on different days to see daily usage.",
+    /** Under the axis when there's data: the anomaly explanation or "Estimated from cylinder swaps". */
+    footnote: (@Composable () -> Unit)? = null,
 ) {
     val tokens = HkTheme.colors
     HkCard(modifier) {
@@ -236,6 +238,7 @@ fun HkBarChartCard(
         if (hasData) {
             HkBarChart(bars, description, Modifier.padding(top = 10.dp), average, selectedIndex, onSelect)
             HkBarAxis(axisLabels)
+            footnote?.let { Box(Modifier.padding(top = 10.dp)) { it() } }
         } else {
             Box(Modifier.padding(top = 10.dp), contentAlignment = Alignment.Center) {
                 HkBarChart(

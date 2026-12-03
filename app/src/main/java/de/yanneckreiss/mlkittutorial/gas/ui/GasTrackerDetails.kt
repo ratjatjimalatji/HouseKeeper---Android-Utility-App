@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.EventNote
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -390,6 +391,8 @@ internal fun CylinderDatePickerDialog(
     onDismiss: () -> Unit,
     earliest: LocalDate? = null,
     latest: LocalDate? = null,
+    /** Replaces the picker's default "Select date" heading, e.g. "Period starts". */
+    title: String? = null,
 ) {
     // The picker works in UTC midnight millis.
     fun LocalDate.utcMillis(): Long = atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
@@ -414,6 +417,11 @@ internal fun CylinderDatePickerDialog(
     ) {
         DatePicker(
             state = state,
+            title = if (title == null) {
+                { DatePickerDefaults.DatePickerTitle(state, Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)) }
+            } else {
+                { Text(title, Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)) }
+            },
             dateValidator = { millis ->
                 (earliest == null || millis >= earliest.utcMillis()) && (latest == null || millis <= latest.utcMillis())
             },
