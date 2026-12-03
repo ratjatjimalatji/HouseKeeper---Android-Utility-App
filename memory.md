@@ -113,6 +113,11 @@ The design pages open straight from disk in a browser. There is no build step.
   - Reports figures come only from real readings: no estimate under 3 readings in the month; confidence 3–5 low, 6–9 medium, 10+ high. Month use = measured days + average for the rest ("est."). Change vs last month only when both months have enough data.
   - Current month shows "Next 7 days"/"Month-end use"; past months show "Per day"/"Month use".
   - Cost stays "—" / "Set a tariff" until meter setup stores a tariff (spec §5). Don't add default prices.
+- **Settings (#39):**
+  - Rows the prototype shows but the app can't back yet (profile card, Units & currency, Theme, Ad preferences, Delete account) are left out rather than shown as dead rows. Add each with its feature (accounts 5.x, dark theme, ads).
+  - Scanner models: tapping one that isn't on the phone downloads it, and it's selected only when the download completes. Downloads go to `<file>.part` and are renamed when complete, so a half file never counts as downloaded.
+  - Gotcha: never put a `MutableMap` in a `StateFlow` and mutate it. StateFlow compares by equality, so later updates aren't emitted. That's why the download showed "0%" forever. Use `_flow.update { it + (k to v) }`.
+  - Model names follow the prototype ("ML Kit", "7-segment model", "Slashed-zero model"); sizes are the real downloads (2.3 MB, 4.1 MB). Ids and filenames are unchanged, so saved selections and downloads still work.
 - **Notifications (#38), local until the backend sends push (spec §6 "Server-side scheduling"):**
   - `AlertsEngine.check` (pure) decides what's due: buy electricity (prepaid, ≤3 days, id per day so it repeats daily until a top-up), gas low (active cylinder ≤5 days, once per cylinder), log nudge (≥4 days since the last electricity/water reading, once per last reading), unusual usage (warning/critical spikes from the last 14 days, once per reading; not "Propane Gas [kg]" readings), monthly summary (first week of the month, once per month; use only, no rand).
   - The alert **id is the de-duplication key**; `AlertStore.add` drops ids already logged. Keep ids stable when changing copy.
@@ -206,6 +211,7 @@ The design pages open straight from disk in a browser. There is no build step.
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-03 | Settings shows only rows that work today; profile, units, theme, ads and delete account come with their features. |
 | 2026-12-03 | Notifications built locally (7.1–7.3): a pure alerts engine with stable ids, a SharedPreferences log and settings instead of a Room table, so the server can take over without a migration to undo. Notification permission is asked for from the settings banner. /advisor isn't available in this environment; the choice is reversible and recorded here. |
 | 2026-12-03 | Reports rebuilt from `#reports` (4.1–4.4, 4.6, 4.7 partly). Gas reports estimated from cylinder swaps. Custom period has no cost or weather adjustment, and export has no Copy link, household name or gas, until tariffs, the backend and households exist. |
 | 2026-11-26 | Chose Amber Daylight (layout B + C's tiles) out of three explorations and three light themes. |

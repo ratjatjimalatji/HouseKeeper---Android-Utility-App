@@ -137,7 +137,7 @@ Rework of the existing `GasCylinderTrackerScreen`. Keep its behaviour and change
 | 7.1 | Notification centre: Today / This week / Earlier, each alert opens its screen (usage, gas tracker, Reports); Home bell with an unread dot; tapping a system notification opens the same screen | 4.6 | `notifications/ui/NotificationsScreens.kt`, `AlertsEngine` | ✅ | #38 |
 | 7.2 | Notification settings: five switches (apply at once), quiet hours with a two-step time picker, "Allow" banner when Android permission is off; Settings row "4 of 5 on · quiet 22:00–06:30". Thresholds are fixed (3 / 5 / 4 days) for now. | 4.6 | `NotificationSettingsScreen`, `AlertStore` | ✅ | #38 |
 | 7.3 | Reminder and alert worker (local, every 12 h + after a save): buy electricity, gas low, log nudge, unusual usage, monthly summary; respects switches and quiet hours, never repeats an alert | 4.6 | `worker/UtilityAnomalyWorker.kt` → `AlertsService` | ✅ #38 (moves server-side later) | |
-| 7.4 | Settings: profile, app, scanner model radios with download progress, privacy, delete account dialog. Download bar restyled (#19). ⚠️ On the emulator the download stays at "Downloading… 0%"; check `OcrModelManager` progress reporting. | 4.9 | `settings/ui/SettingsScreen.kt` | 🟡 | #19 |
+| 7.4 | Settings: App (Notifications), Scanner model radios (ML Kit / 7-segment / Slashed-zero; tap to download then use, progress caption + bar, remove a download), Privacy › Download my data (CSV share). Download stuck at "0%" fixed: the manager mutated the map it had put in the StateFlow, so no update after the first was emitted. Profile card, Units, Theme, Ad preferences and Delete account are not shown until accounts (5.x), a dark theme and ads exist. | 4.9 | `settings/ui/SettingsScreen.kt`, `ocr/OcrModelManager.kt` | ✅ | #19, #39 |
 | 7.5 | OCR model download + selection | 4.9 | `ocr/OcrModelManager.kt` | ✅ (PR #4) | |
 | 7.6 | Preferred prepaid vendor (bank app, retailer or site) for the critical hero's **Buy electricity** button and the buy reminder | spec › Buy electricity shortcut | new setting | ⬜ | |
 
@@ -180,6 +180,7 @@ Each screen above is only done when these states are built too.
 
 | Date | Change | PR |
 | --- | --- | --- |
+| 2026-12-03 | 7.4 done: Settings restyled to #settings; model download progress fixed and models selected once downloaded; Download my data exports CSV. | #39 |
 | 2026-12-03 | 7.1–7.3 and 8.6 done: local alerts engine and log, notification centre, settings with quiet hours, Home bell, Settings row; the worker now sends all five alert types. | #38 |
 | 2026-12-03 | 4.1–4.4 and 4.6 done, 4.7 partly: Reports rebuilt from `#reports` with the Home tiles, month + Custom chips, gas from cylinder swaps, the custom period sheet and PDF/CSV export. Old readings list, `UtilityToggleRow`, `MonthSelectorRow` and `TrendsProjectionEngine` removed. | #37 |
 | 2026-12-03 | 6.8–6.13 and 8.7 done: gas tracker details card, history rows, Swap cylinder and the no-cylinder state; screen split into hero / details / history files. | #36 |
