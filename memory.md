@@ -28,6 +28,14 @@ The design pages open straight from disk in a browser. There is no build step.
 - **Utility tiles are one component used twice.** On Home they open the scanner and show "last logged". On Reports they pick the utility, show the month-end value, and the selected tile gets a 2 dp amber border.
 - **Scan button**: a raised amber button in the centre of the bottom nav on every tab. Four tabs: Home, Reports, Household, Settings.
 - **The scanner shows** the OCR model in use, the utility switch, a Type option, and a digit-by-digit result where an unsure digit can be tapped to fix.
+- **Scanner (#41):**
+  - ML Kit's text recognizer gives no per-digit confidence. `ScanConsensus` reads one frame a second and shows a number once 2 of the last 5 frames agree; the digit that differing frames of the same shape disagreed on most is the "unsure" one. Leading zeros are dropped ("03745.6" → "3745.6").
+  - Once a digit is touched, new frames no longer change the digits.
+  - "Can't find a reading" after 8 s without a number (`NOTHING_AFTER_MS`); switching utility, switching model or turning the torch on from there starts again.
+  - Scans are saved like typed readings (`manualEntry` with description `[<Utility>] [Actual] <Utility> Meter Scan`), and both use `onReadingSaved` in `AppNavHost`: back to Home, "Reading saved" + UNDO via `AppUndoViewModel`.
+  - The scanner sets the status bar to the `camera` colour with light icons and the navigation bar to `bg`, and restores them on leaving (the theme isn't edge-to-edge).
+  - The model pill only cycles models that are downloaded.
+  - Open question: electricity only parses numbers followed by "kWh" (`MeterReadingParserTest` pins it), so a prepaid display without the unit ends at "Can't find a reading". Water falls back to the longest run of digits.
 - **Activity is shown in a card** (avatar, action, mono value, when), never as loose text.
 - **Gas cylinders always appear in their own colour and size proportions**, including list rows and the Home gas row. Never use a generic gas icon for a cylinder.
 - **Report stats**: next 7 days with a confidence badge, month-end use, month-end cost, and what it's based on.
@@ -165,7 +173,7 @@ The design pages open straight from disk in a browser. There is no build step.
 - Kotlin, Jetpack Compose, Material 3, MVVM with `StateFlow`, Hilt, Room, CameraX, ML Kit. `minSdk 28`, `targetSdk 34`.
 - **Package** `de.yanneckreiss.mlkittutorial`, **applicationId** `de.yanneckreiss.cameraxtutorial`. Both must be renamed before the first Play Store upload (progress 9.5).
 - The app is still branded "House Check". The final name is an open decision (spec §9 Q8).
-- **Unreachable code:** `ui/camera/CameraScreen.kt` still holds a second `MainScreen`/`MainContent` that nothing calls; the app uses `ui/MainScreen.kt`. Remove it with the scanner restyle (2.1). `view/EnterElectricityReading.kt` was deleted in #33, and the old `EntriesHistoryScreen` ledger in #31.
+- **Unreachable code:** none known in the scanner. The duplicate `MainScreen` in `CameraScreen.kt` and `EntryViewModel.addScannedReading` (made-up weather, wrong "units since") were removed in #41; `view/EnterElectricityReading.kt` in #33; the old `EntriesHistoryScreen` ledger in #31.
 - **Sense checks follow the meter's direction** (`manual/ManualEntryModels.kt`). Water always counts up; electricity is inferred by majority. Lower on a meter that counts up warns "check the digits"; higher on a prepaid (counting-down) meter suggests logging a top-up. "Far above normal" means more than 3× the recent daily rate over the days since the last reading, and is skipped without a rate. The prototype's fixed 60 kWh / 5 threshold isn't used: water is stored in litres. Warnings never block saving.
 - **No sample data, in any build** (#28). Screens show the household's own readings or their empty state. `ReportsViewModel` used to insert ~42 fake readings (ids 1000–1041, Aug–Oct 2026) into an empty database; installs that opened Reports before #28 still have them (progress 8.13). The emulator's Home data is that seed, not real readings. `IEntryRepository.seedSampleData()` / `EntryViewModel.seedDemoData()` are leftover no-ops.
 - **Room schema changes need a hand-written `Migration`** (#32). The database is version 2 (`top_ups` added by `MIGRATION_1_2`). There is no `fallbackToDestructiveMigration` any more, because it would wipe every reading. Open the database only through `AppDatabase.build(context)` (Hilt and the anomaly worker both do), bump the version, add the migration there, and copy the `CREATE TABLE` SQL Room expects exactly.
@@ -176,6 +184,7 @@ The design pages open straight from disk in a browser. There is no build step.
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-03 | Scanner "unsure" digit comes from disagreement across frames, because ML Kit gives no per-digit confidence. Scans save real readings like typed ones; the old scan save that invented weather was removed. |
 | 2026-11-26 | Chose Amber Daylight (layout B + C's tiles) out of three explorations and three light themes. |
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
