@@ -40,6 +40,22 @@ class GasCylinderViewModel @Inject constructor(
     private val _editingCylinder = MutableStateFlow(repository.activeCylinder.value)
     val editingCylinder: StateFlow<GasCylinder> = _editingCylinder.asStateFlow()
 
+    /**
+     * The unsaved new cylinder (carousel page 1). Kept while the user looks at saved cylinders,
+     * so the size and colour they picked are still there when they come back.
+     */
+    private val _newCylinderDraft = MutableStateFlow<GasCylinder?>(null)
+    val newCylinderDraft: StateFlow<GasCylinder?> = _newCylinderDraft.asStateFlow()
+
+    private fun isSaved(cylinder: GasCylinder): Boolean =
+        repository.cylinderHistory.value.any { it.id == cylinder.id }
+
+    /** Remember the form's cylinder as the new-cylinder draft if it isn't saved yet. */
+    private fun keepNewDraft() {
+        val current = _editingCylinder.value
+        if (!isSaved(current)) _newCylinderDraft.value = current
+    }
+
     val availableColors: List<Color> = DefaultGasCylinderColors
     val sizeOptions: List<Int> = GasCylinderSizeOptions
 
@@ -94,8 +110,15 @@ class GasCylinderViewModel @Inject constructor(
      * Updates cylinder active status (true = Currently in use, false = Used up / finished).
      */
     fun onIsActiveChanged(isActive: Boolean) {
-        _editingCylinder.value = _editingCylinder.value.copy(isActive = isActive)
+        _editingCylinder.value = _editingCylinder.value.withStatus(isActive, today())
     }
+
+    /** The day a used-up cylinder ran out ("Finished"). */
+    fun onFinishedDateSelected(date: LocalDate) {
+        _editingCylinder.value = _editingCylinder.value.withFinishedDate(date, today())
+    }
+
+    private fun today(): LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())
 
     /**
      * Dynamically changes color using a selected Color from the list.
@@ -124,18 +147,14 @@ class GasCylinderViewModel @Inject constructor(
     fun onBoughtDateSelected(date: LocalDate) {
         val current = _editingCylinder.value
         val newUsageDate = if (current.usageStartDate < date) date else current.usageStartDate
-        _editingCylinder.value = current.copy(
-            boughtDate = date,
-            usageStartDate = newUsageDate
-        )
+        _editingCylinder.value = current.withUsageStart(newUsageDate).copy(boughtDate = date)
     }
 
     /**
      * Updates usage start date from DatePicker.
      */
     fun onUsageStartDateSelected(date: LocalDate) {
-        val current = _editingCylinder.value
-        _editingCylinder.value = current.copy(usageStartDate = date)
+        _editingCylinder.value = _editingCylinder.value.withUsageStart(date)
     }
 
     fun onNotesChanged(notes: String) {
@@ -197,6 +216,7 @@ class GasCylinderViewModel @Inject constructor(
     fun saveActiveCylinder() {
         captureSnapshot()
         val current = _editingCylinder.value
+        if (_newCylinderDraft.value?.id == current.id) _newCylinderDraft.value = null
         val all = allSavedCylinders.value
         val exists = all.any { it.id == current.id }
 
@@ -207,7 +227,12 @@ class GasCylinderViewModel @Inject constructor(
                 repository.logFinishedCylinder(current)
             }
         } else {
-            if (current.isActive) {
+            // With nothing saved yet, the repository's active cylinder is only a default. Swapping
+            // would archive it as a finished cylinder that never existed and skew kg/day.
+            val hasSavedActive = repository.cylinderHistory.value.any { it.id == repository.activeCylinder.value.id }
+            if (current.isActive && !hasSavedActive) {
+                repository.saveActiveCylinder(current)
+            } else if (current.isActive) {
                 repository.logNewExchange(current)
             } else {
                 repository.logFinishedCylinder(current)
@@ -219,6 +244,7 @@ class GasCylinderViewModel @Inject constructor(
      * Select an existing cylinder from history to edit or view.
      */
     fun loadCylinderForEditing(cylinder: GasCylinder) {
+        if (cylinder.id != _editingCylinder.value.id) keepNewDraft()
         _editingCylinder.value = cylinder
     }
 
@@ -226,6 +252,11 @@ class GasCylinderViewModel @Inject constructor(
      * Reset editing state to a fresh new cylinder.
      */
     fun resetToNewCylinder() {
+        if (!isSaved(_editingCylinder.value)) return // already on the new cylinder
+        _newCylinderDraft.value?.let {
+            _editingCylinder.value = it
+            return
+        }
         val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
         _editingCylinder.value = GasCylinder(
             sizeKg = 9,

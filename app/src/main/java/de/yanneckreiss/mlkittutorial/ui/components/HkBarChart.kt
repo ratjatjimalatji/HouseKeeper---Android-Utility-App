@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.yanneckreiss.mlkittutorial.ui.theme.HkColors
@@ -46,16 +47,21 @@ import de.yanneckreiss.mlkittutorial.ui.theme.HouseKeeperTheme
 
 enum class HkBarKind { Normal, Anomaly, Projected }
 
-/** One slot in the chart. A null [value] leaves the slot empty (no data, never an invented bar). */
+/**
+ * One slot in the chart. A null [value] leaves the slot empty (no data, never an invented bar).
+ * [color] fills a solid bar in its own colour instead of the kind's (the gas chart's "today" bar
+ * in the cylinder's colour); selection still wins.
+ */
 @Immutable
-data class HkBar(val value: Double?, val kind: HkBarKind = HkBarKind.Normal)
+data class HkBar(val value: Double?, val kind: HkBarKind = HkBarKind.Normal, val color: Color? = null)
 
 /** Fill for a bar; [hatched] draws `--bar` stripes 3 dp on / 3 dp off instead of a solid fill. */
 @Immutable
 internal data class HkBarStyle(val color: Color, val hatched: Boolean)
 
-internal fun hkBarStyle(colors: HkColors, kind: HkBarKind, selected: Boolean): HkBarStyle = when {
+internal fun hkBarStyle(colors: HkColors, kind: HkBarKind, selected: Boolean, color: Color? = null): HkBarStyle = when {
     selected -> HkBarStyle(colors.text, hatched = false)
+    color != null -> HkBarStyle(color, hatched = false)
     kind == HkBarKind.Anomaly -> HkBarStyle(colors.gas, hatched = false)
     kind == HkBarKind.Projected -> HkBarStyle(colors.bar, hatched = true)
     else -> HkBarStyle(colors.bar, hatched = false)
@@ -74,7 +80,7 @@ internal fun hkBarScaleMax(bars: List<HkBar>, average: Double?): Double {
 }
 
 /**
- * Bars only (104 dp tall, 3 dp gaps, 3 dp top corners). Tap a bar to select it; tap it again
+ * Bars only (104 dp tall and 3 dp gaps by default, 3 dp top corners). Tap a bar to select it; tap it again
  * to clear. Put it in a card with a header and [HkBarAxis], or use a screen-level wrapper.
  *
  * @param description read by TalkBack for the whole chart, e.g. "Daily kWh in November.
@@ -89,12 +95,14 @@ fun HkBarChart(
     selectedIndex: Int? = null,
     onSelect: ((Int?) -> Unit)? = null,
     scaleMax: Double = hkBarScaleMax(bars, average),
+    height: Dp = 104.dp,
+    gap: Dp = 3.dp,
 ) {
     val tokens = HkTheme.colors
     Canvas(
         modifier
             .fillMaxWidth()
-            .height(104.dp)
+            .height(height)
             .semantics { contentDescription = description }
             .then(
                 if (onSelect != null) {
@@ -109,14 +117,14 @@ fun HkBarChart(
             ),
     ) {
         if (bars.isEmpty()) return@Canvas
-        val gap = 3.dp.toPx()
+        val gapPx = gap.toPx()
         val slot = size.width / bars.size
-        val barWidth = (slot - gap).coerceAtLeast(1f)
+        val barWidth = (slot - gapPx).coerceAtLeast(1f)
         bars.forEachIndexed { i, bar ->
             val v = bar.value ?: return@forEachIndexed
             val h = (v / scaleMax * size.height).toFloat().coerceAtLeast(2.dp.toPx())
-            val style = hkBarStyle(tokens, bar.kind, i == selectedIndex)
-            drawBar(Offset(i * slot + gap / 2, size.height - h), Size(barWidth, h), style)
+            val style = hkBarStyle(tokens, bar.kind, i == selectedIndex, bar.color)
+            drawBar(Offset(i * slot + gapPx / 2, size.height - h), Size(barWidth, h), style)
         }
         if (average != null && average > 0) {
             val y = size.height - (average / scaleMax * size.height).toFloat()

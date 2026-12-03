@@ -143,12 +143,24 @@ The design pages open straight from disk in a browser. There is no build step.
 - **Drawing heights**: 190 / 225 / 265 / 305 dp (`PropaneGasCylinderComposable`).
 - **Colours** (`DefaultGasCylinderColors`): Propane Red `#D32F2F`, Industrial Blue `#1976D2`, Charcoal Slate `#37474F`, Camping Green `#2E7D32`, Safety Orange `#F57C00`, Steel Silver `#78909C`, Caution Yellow `#FBC02D`, Deep Teal `#00796B`, Plum Purple `#6A1B9A`.
 - **Projection (in code: `gas/model/GasProjection.kt`, #27):**
-  - There's no end date on a cylinder: a finished cylinder lasted from its usage start until the next cylinder's usage start.
-  - Rate: kg/day = the average of `size ÷ days lasted` over finished cylinders.
+  - A used-up cylinder ends on its **finished date** (`GasCylinder.finishedDate`, #35), or else the next cylinder's usage start (`GasProjection.endOf`). Data saved before #35 has no finished date and uses the fallback; never invent one.
+  - Finished-date rules (`withStatus`, `withUsageStart`, `withFinishedDate`, from the prototype's `cylStatus`): Used up dates it today unless it has a date, Active clears it, it stays between the usage start and today, and a swap (`logNewExchange`) ends the old cylinder on the new one's start. Stored as an optional ISO string in the SharedPreferences JSON (`GasCylinderDto.finishedDate`); old JSON without it loads as null, so no migration.
+  - Rate: kg/day = the average of `size ÷ days lasted` (start → end above) over finished cylinders.
   - Level = (size − rate × days in use) ÷ size.
   - Days left = kg left ÷ rate.
   - Fallback with no history: size ÷ the default duration.
   - Days-left colour: under 5 days Danger, under 10 Electricity amber, otherwise Success.
+
+- **Tracker hero (`GasHeroPanels`, `CylinderHeroVisualCard`, #34):**
+  - Carousel pages come from **saved history only** (`carouselOrder`: active first, then newest start). The repository's `activeCylinder` is a default when nothing is saved, so it is never a page. The pager opens on the focused (active) cylinder via `initialPage`, and focus follows `settledPage`, not `currentPage` (mid-swipe pages used to reset the draft).
+  - The focused page draws the form's draft, so size/colour/status edits preview live.
+  - The unsaved new cylinder is kept in `GasCylinderViewModel.newCylinderDraft` while the user looks at saved cylinders, so its size and colour survive swiping away and back (the user asked for this). It's cleared once saved.
+  - A used-up cylinder's "Lasted" = until its finished date or the next cylinder's start. With neither it shows "—", never a made-up end.
+  - New-cylinder caption says "at your X kg/day" only with a learned rate; otherwise "at a typical X kg/day".
+  - The new-cylinder page keeps the chosen colour (the prototype greys it), because the caption asks the user to pick a colour and the drawing is the preview.
+  - 14-day bars reuse `HkBarChart` (`height`, `gap`, per-bar `HkBar.color` for today in the cylinder colour; empty days are short gas-red bars).
+  - `gasDaysLeftColor` lives in `gas/ui/MiniGasCylinder.kt`, shared by Home and the tracker.
+  - First save fix: saving a brand-new cylinder while no active cylinder is saved now saves it as the active one instead of `logNewExchange`, which archived the default as a fake finished cylinder (skewing kg/day).
 
 ## Repo and Git conventions
 
@@ -201,3 +213,5 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-30 | Removed natural gas as a utility. Gas means LPG cylinders only. Legacy gas descriptions map to Propane, and sample data seeds Water instead (PR: feature/remove-natural-gas-utility). |
 | 2026-11-29 | `design/prototype.html` (+ design system) is the source of truth for UI and behaviour. The spec guides scope and rules. `/advisor` is consulted for architecture, prototype/spec conflicts and high-risk steps. `/gitflow` is used for every change. |
 | 2026-12-02 | Top-ups get their own `top_ups` table (user's choice over storing them as readings), with the first real Room migration (v1→v2) and no destructive fallback. Run-out adds top-ups since the last reading. Verified on the emulator: 40 readings survive the upgrade. |
+| 2026-12-02 | Gas tracker hero built from the prototype (6.1–6.5). The carousel lists saved cylinders only, opens on the active one, and the new-cylinder page keeps the chosen colour instead of the prototype's grey so colour picks preview. |
+| 2026-12-03 | User asked for a completed date on cylinders. Added a "Finished" date to the prototype's Service dates first (it already had `end` in its data), then built it. kg/day prefers it over "next cylinder's start", which can include days with no cylinder in use. |

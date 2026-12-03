@@ -29,7 +29,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import de.yanneckreiss.mlkittutorial.gas.model.GasCylinder
+import de.yanneckreiss.mlkittutorial.ui.theme.HkTheme
 import kotlinx.coroutines.delay
 
 /**
@@ -38,6 +43,9 @@ import kotlinx.coroutines.delay
  * authentic propane valve & shroud collar, and dynamically adjusts its dimensions
  * according to the selected size (4kg, 9kg, 14kg, 48kg).
  * Supports [isPlaceholderNew] to display a greyed-out default gas cylinder with dashed border lines.
+ *
+ * [level] (0..1) draws the projected gas left (design/hk-cylinder.js): the empty part is faded and
+ * a dashed line marks the level. Null hides it (new and used-up cylinders).
  */
 @Composable
 fun PropaneGasCylinderComposable(
@@ -45,8 +53,21 @@ fun PropaneGasCylinderComposable(
     modifier: Modifier = Modifier,
     isInteractive: Boolean = true,
     isPlaceholderNew: Boolean = false,
+    level: Double? = null,
     onClick: (() -> Unit)? = null
 ) {
+    val tokens = HkTheme.colors
+    val shownLevel = level?.takeUnless { isPlaceholderNew }?.coerceIn(0.0, 1.0)
+    val animatedLevel by animateFloatAsState(
+        targetValue = shownLevel?.toFloat() ?: 1f,
+        animationSpec = tween(durationMillis = 450),
+        label = "cylinderLevel"
+    )
+    val description = buildString {
+        append("${cylinder.sizeKg} kg cylinder")
+        if (isPlaceholderNew) append(", new")
+        if (shownLevel != null) append(", about ${Math.round(shownLevel * 100)}% left")
+    }
     // Smooth animated color transition directly tracking selected cylinder color
     val animatedColor by animateColorAsState(
         targetValue = cylinder.color,
@@ -84,6 +105,7 @@ fun PropaneGasCylinderComposable(
     Column(
         modifier = modifier
             .scale(tapScale)
+            .semantics(mergeDescendants = true) { contentDescription = description }
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -112,7 +134,10 @@ fun PropaneGasCylinderComposable(
                 drawPropaneCylinder(
                     baseColor = animatedColor,
                     sizeKg = cylinder.sizeKg,
-                    isPlaceholderNew = isPlaceholderNew
+                    isPlaceholderNew = isPlaceholderNew,
+                    level = if (shownLevel == null) null else animatedLevel,
+                    levelLineColor = tokens.text,
+                    placeholderOutline = tokens.primaryText
                 )
             }
 
@@ -155,7 +180,10 @@ fun PropaneGasCylinderComposable(
 private fun DrawScope.drawPropaneCylinder(
     baseColor: Color,
     sizeKg: Int,
-    isPlaceholderNew: Boolean
+    isPlaceholderNew: Boolean,
+    level: Float?,
+    levelLineColor: Color,
+    placeholderOutline: Color
 ) {
     val totalWidth = size.width
     val totalHeight = size.height
@@ -301,6 +329,47 @@ private fun DrawScope.drawPropaneCylinder(
     )
 
     // ==========================================
+    // 4b. PROJECTED GAS LEVEL: empty part faded, dashed line at the level
+    // ==========================================
+    if (level != null) {
+        val levelY = if (level <= 0f) totalHeight else bodyBottom - bodyHeight * level
+        val tankShape = Path().apply {
+            addRect(Rect(bodyLeft, bodyTop, bodyRight, bodyBottom))
+            addRoundRect(
+                RoundRect(
+                    bodyLeft, collarHeight, bodyRight, collarHeight + domeHeight * 1.3f,
+                    CornerRadius(bodyWidth * 0.45f, domeHeight * 0.65f)
+                )
+            )
+            addRoundRect(
+                RoundRect(
+                    bodyLeft, lowerDomeTop, bodyRight, lowerDomeTop + domeHeight * 1.1f,
+                    CornerRadius(bodyWidth * 0.45f, domeHeight * 0.55f)
+                )
+            )
+        }
+        val emptyHeight = (levelY - collarHeight).coerceAtLeast(0f)
+        clipPath(tankShape) {
+            drawRect(Color.White.copy(alpha = 0.62f), Offset(bodyLeft, collarHeight), Size(bodyWidth, emptyHeight))
+            drawRect(
+                brush = shineBrush,
+                topLeft = Offset(bodyLeft, collarHeight),
+                size = Size(bodyWidth, emptyHeight),
+                alpha = 0.4f
+            )
+        }
+        if (level > 0f) {
+            drawLine(
+                color = levelLineColor,
+                start = Offset(bodyLeft - 4.dp.toPx(), levelY),
+                end = Offset(bodyRight + 4.dp.toPx(), levelY),
+                strokeWidth = 2.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 3.dp.toPx()))
+            )
+        }
+    }
+
+    // ==========================================
     // 5. BRASS VALVE & REGULATOR OUTLET
     // ==========================================
     val valveCenterX = totalWidth / 2f
@@ -417,7 +486,7 @@ private fun DrawScope.drawPropaneCylinder(
     // 7. DASHED BORDER OVERLAY FOR NEW CYLINDER
     // ==========================================
     if (isPlaceholderNew) {
-        val dashEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f), 0f)
+        val dashEffect = PathEffect.dashPathEffect(floatArrayOf(12.dp.toPx(), 8.dp.toPx()), 0f)
         val outlinePath = Path().apply {
             addRoundRect(
                 RoundRect(
@@ -432,7 +501,7 @@ private fun DrawScope.drawPropaneCylinder(
 
         drawPath(
             path = outlinePath,
-            color = Color(0xFF1976D2), // Accent blue dash border
+            color = placeholderOutline, // amber text colour (hk-cylinder.js placeholder)
             style = Stroke(
                 width = 2.5.dp.toPx(),
                 pathEffect = dashEffect
@@ -451,12 +520,12 @@ private fun CylinderDecalLabel(
     modifier: Modifier = Modifier
 ) {
     if (isPlaceholderNew) {
+        val tokens = HkTheme.colors
         Surface(
             modifier = modifier,
-            color = Color(0xFFE3F2FD),
+            color = tokens.primarySoft,
             shape = RoundedCornerShape(8.dp),
-            border = BorderStroke(1.5.dp, Color(0xFF1976D2)),
-            shadowElevation = 2.dp
+            border = BorderStroke(1.5.dp, tokens.primaryText)
         ) {
             Column(
                 modifier = Modifier
@@ -466,17 +535,15 @@ private fun CylinderDecalLabel(
             ) {
                 Text(
                     text = "+ NEW CYLINDER",
-                    color = Color(0xFF1565C0),
+                    color = tokens.primaryText,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 0.5.sp
                 )
                 Text(
-                    text = "POPULATE",
-                    color = Color(0xFF0D47A1),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = (-0.5).sp
+                    text = "$sizeKg kg",
+                    color = tokens.onPrimary,
+                    style = HkTheme.type.numberMedium.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 )
             }
         }
