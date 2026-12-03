@@ -6,12 +6,21 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.yanneckreiss.mlkittutorial.entry.data.local.Entry
 import de.yanneckreiss.mlkittutorial.entry.data.local.UtilityType
 import de.yanneckreiss.mlkittutorial.entry.domain.repository.IEntryRepository
+import de.yanneckreiss.mlkittutorial.export.ReportExporter
 import de.yanneckreiss.mlkittutorial.gas.data.GasCylinderRepository
-import de.yanneckreiss.mlkittutorial.reports.domain.util.DailyUsageCalculator
-import de.yanneckreiss.mlkittutorial.reports.domain.util.ReportStatsCalculator
+import de.yanneckreiss.mlkittutorial.gas.model.GasCylinder
+import de.yanneckreiss.mlkittutorial.gas.model.GasProjection
 import de.yanneckreiss.mlkittutorial.reports.domain.model.MonthOption
 import de.yanneckreiss.mlkittutorial.reports.domain.model.ReportsUiState
-import de.yanneckreiss.mlkittutorial.reports.domain.util.TrendsProjectionEngine
+import de.yanneckreiss.mlkittutorial.reports.domain.util.DailyUsageCalculator
+import de.yanneckreiss.mlkittutorial.reports.domain.util.GasReportCalculator
+import de.yanneckreiss.mlkittutorial.reports.domain.util.PeriodEstimator
+import de.yanneckreiss.mlkittutorial.reports.domain.util.PeriodPreset
+import de.yanneckreiss.mlkittutorial.reports.domain.util.PeriodRate
+import de.yanneckreiss.mlkittutorial.reports.domain.util.PeriodSelection
+import de.yanneckreiss.mlkittutorial.reports.domain.util.ReportConfidence
+import de.yanneckreiss.mlkittutorial.reports.domain.util.ReportStatsCalculator
+import de.yanneckreiss.mlkittutorial.reports.domain.util.RunOutCalculator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,7 +29,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
 import kotlinx.datetime.todayIn
 import javax.inject.Inject
 
@@ -28,7 +40,6 @@ import javax.inject.Inject
 class ReportsViewModel @Inject constructor(
     private val entryRepository: IEntryRepository,
     private val gasRepository: GasCylinderRepository,
-    private val projectionEngine: TrendsProjectionEngine
 ) : ViewModel() {
 
     private val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
@@ -43,42 +54,19 @@ class ReportsViewModel @Inject constructor(
     val selectedMonth: MonthOption
         get() = _selectedMonth.value
 
+    private val _period = MutableStateFlow<PeriodSelection>(PeriodSelection.Preset(PeriodPreset.Next14))
+
     /** null until Room's first emission, so the screen shows skeletons instead of "no readings". */
     private val _rawEntries = MutableStateFlow<List<Entry>?>(null)
 
     val uiState: StateFlow<ReportsUiState> = combine(
         _selectedUtility,
         _selectedMonth,
-        _rawEntries
-    ) { utility, month, loaded ->
-        val entries = loaded.orEmpty()
-        val filteredEntries = entries.filter { entry ->
-            entry.detectedUtilityType == utility
-        }
-
-        // Generate Graph Points (Logged readings as solid dots, trends between as dotted lines)
-        val graphPoints = projectionEngine.generateReportGraphPoints(
-            monthOption = month,
-            utilityType = utility,
-            entries = filteredEntries
-        )
-
-        val loggedCount = graphPoints.count { it.isLoggedReading }
-        val avgDaily = if (graphPoints.isNotEmpty()) graphPoints.map { it.value }.average() else 0.0
-        val peakDaily = if (graphPoints.isNotEmpty()) graphPoints.maxOf { it.value } else 0.0
-
-        ReportsUiState(
-            selectedUtility = utility,
-            selectedMonth = month,
-            availableMonths = availableMonths,
-            graphPoints = graphPoints,
-            loggedReadingsCount = loggedCount,
-            averageDailyUnits = avgDaily,
-            peakDayUnits = peakDaily,
-            isLoading = loaded == null,
-            dailyUsage = DailyUsageCalculator.calculate(filteredEntries, month.year, month.month, today),
-            stats = ReportStatsCalculator.calculate(filteredEntries, month.year, month.month, today, month.isCurrentMonth)
-        )
+        _rawEntries,
+        gasRepository.cylinderHistory,
+        _period,
+    ) { utility, month, loaded, cylinders, period ->
+        buildReportsState(utility, month, loaded, cylinders, period, availableMonths, today)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -101,6 +89,10 @@ class ReportsViewModel @Inject constructor(
         _selectedMonth.value = monthOption
     }
 
+    fun setPeriod(selection: PeriodSelection) {
+        _period.value = selection
+    }
+
     companion object {
         private fun createAvailableMonthsList(currentYear: Int, currentMonth: Int): List<MonthOption> {
             val months = mutableListOf<MonthOption>()
@@ -108,19 +100,16 @@ class ReportsViewModel @Inject constructor(
             var m = currentMonth
 
             for (i in 0 until 6) {
-                val isCurrent = (i == 0)
                 val monthKey = "$y-${m.toString().padStart(2, '0')}"
-                val monthName = getFullMonthName(m)
                 months.add(
                     MonthOption(
                         monthKey = monthKey,
-                        displayName = "$monthName $y",
+                        displayName = "${getFullMonthName(m)} $y",
                         year = y,
                         month = m,
-                        isCurrentMonth = isCurrent
+                        isCurrentMonth = i == 0
                     )
                 )
-
                 m--
                 if (m < 1) {
                     m = 12
@@ -130,22 +119,65 @@ class ReportsViewModel @Inject constructor(
             return months
         }
 
-        private fun getFullMonthName(month: Int): String {
-            return when (month) {
-                1 -> "January"
-                2 -> "February"
-                3 -> "March"
-                4 -> "April"
-                5 -> "May"
-                6 -> "June"
-                7 -> "July"
-                8 -> "August"
-                9 -> "September"
-                10 -> "October"
-                11 -> "November"
-                12 -> "December"
-                else -> "Month"
-            }
+        private fun getFullMonthName(month: Int): String =
+            java.time.Month.of(month).getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)
+    }
+}
+
+/** Pure state builder, so the tile values and period figures are unit-tested. */
+internal fun buildReportsState(
+    utility: UtilityType,
+    month: MonthOption,
+    loaded: List<Entry>?,
+    cylinders: List<GasCylinder>,
+    period: PeriodSelection,
+    availableMonths: List<MonthOption>,
+    today: LocalDate,
+): ReportsUiState {
+    val entries = loaded.orEmpty()
+    fun readingsFor(u: UtilityType) = entries.filter { it.detectedUtilityType == u }
+    fun statsFor(u: UtilityType) =
+        ReportStatsCalculator.calculate(readingsFor(u), month.year, month.month, today, month.isCurrentMonth)
+
+    val gas = GasReportCalculator.calculate(cylinders, month.year, month.month, today, month.isCurrentMonth)
+    // Month-end (or month) use per tile; null shows "—".
+    val tileValues = mapOf(
+        UtilityType.ELECTRICITY to statsFor(UtilityType.ELECTRICITY).monthUse,
+        UtilityType.WATER to statsFor(UtilityType.WATER).monthUse,
+        UtilityType.PROPANE to gas.monthUse,
+    )
+
+    val rate: PeriodRate? = if (utility == UtilityType.PROPANE) {
+        GasProjection.kgPerDay(cylinders)?.let { kg ->
+            val finished = GasReportCalculator.finishedRates(cylinders).size
+            PeriodRate(kg, measuredDays = null, cylinders = finished, confidence = GasReportCalculator.confidenceFor(finished))
+        }
+    } else {
+        val readings = readingsFor(utility)
+        RunOutCalculator.rateWindow(readings)?.let { w ->
+            // Confidence from the readings the rate is built on (same thresholds as the stat grid).
+            // A rate always rests on at least two readings, so it's never "not enough data".
+            val from = w.until.minus(DatePeriod(days = w.days))
+            val used = readings.mapNotNull { runCatching { LocalDate.parse(it.date) }.getOrNull() }
+                .filter { it in from..w.until }.toSet().size
+            val confidence = ReportStatsCalculator.confidenceFor(used) ?: ReportConfidence.Low
+            PeriodRate(w.perDay, measuredDays = w.days, cylinders = null, confidence = confidence, until = w.until)
         }
     }
+
+    val selected = readingsFor(utility)
+    return ReportsUiState(
+        selectedUtility = utility,
+        selectedMonth = month,
+        availableMonths = availableMonths,
+        isLoading = loaded == null,
+        dailyUsage = DailyUsageCalculator.calculate(selected, month.year, month.month, today),
+        stats = statsFor(utility),
+        gas = gas,
+        tileValues = tileValues,
+        period = period,
+        periodEstimate = PeriodEstimator.estimate(period, today, rate),
+        today = today,
+        exportRows = ReportExporter.rowsFor(entries, utility, month.year, month.month),
+    )
 }
