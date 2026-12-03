@@ -127,6 +127,7 @@ Rework of the existing `GasCylinderTrackerScreen`. Keep its behaviour and change
 | 6.12 | History rows: **mini cylinder in its real colour and size** (not a generic icon), kg/day, active level, delete with UNDO | 4.8 | `CylinderHistoryItemCard` | 🟡 | |
 | 6.13 | Swap cylinder → new page; saving makes the old one finished | 4.8 | `GasCylinderViewModel.kt` | 🟡 | |
 | 6.14 | Order gas: size chips 4/9/14/48, supplier list (sponsored label), prices | 4.8 | new `OrderGasScreen` | ⛔ supplier data | |
+| 6.16 | **Finished date** on used-up cylinders (Service dates; between start and today; Used up dates it today, Active clears it; a swap ends the old one on the new start). kg/day and "Lasted" use it, falling back to the next cylinder's start. Prototype updated first. | 4.8 | `GasCylinder.finishedDate`, `GasProjection.endOf` | ✅ | #35 |
 | 6.15 | Supplier sheet → send on WhatsApp → "Order sent" card → Mark delivered = new active cylinder | 4.8 | new | ⛔ supplier data | |
 
 ## 7. Notifications & Settings (`#notifications`, `#notifsettings`, `#settings`)
@@ -179,6 +180,7 @@ Each screen above is only done when these states are built too.
 
 | Date | Change | PR |
 | --- | --- | --- |
+| 2026-12-03 | 6.16 done (user request): finished date for used-up cylinders, added to the prototype first; kg/day uses it. | #35 |
 | 2026-12-02 | 6.1–6.5 done: gas tracker hero with the projected level on the cylinder, side panel and 14-day bars. Fixed a first save archiving the unsaved default cylinder. | #34 |
 | 2026-12-02 | 2.9 done: log a top-up; new `top_ups` table with the first real Room migration (v1→v2, readings kept); run-out adds top-ups since the last reading. | #32 |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
