@@ -107,6 +107,24 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
     val scope = rememberCoroutineScope()
     val appUndo: AppUndoViewModel = hiltViewModel()
 
+    // A saved reading (typed or scanned): back to Home, past the scanner if "Type the reading"
+    // came from there, then "Reading saved" with UNDO.
+    val onReadingSaved: (Int, UtilityType, Double) -> Unit = { id, utility, value ->
+        if (!navController.popBackStack(AppRoutes.METER_SELECTION, inclusive = false)) navController.popBackStack()
+        scope.launch {
+            val result = appSnackbar.showHkSnackbar(
+                message = "Reading saved · ${formatMeter(value)} ${utility.defaultUnit}",
+                actionLabel = "UNDO",
+                icon = Icons.Default.CheckCircle,
+                tone = HkSnackbarTone.Success,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                appUndo.undoReading(id)
+                appSnackbar.showHkSnackbar("Reading removed")
+            }
+        }
+    }
+
     Scaffold(
         containerColor = HkTheme.colors.bg,
         snackbarHost = { HkSnackbarHost(appSnackbar) },
@@ -179,41 +197,26 @@ fun AppNavHost(viewModel: EntryViewModel = hiltViewModel()) {
         ) {
             ManualEntryScreen(
                 onNavigateBack = { navController.popBackStack() },
-                onSaved = { id, utility, value ->
-                    // Back to Home, past the scanner if that's where "Type the reading" came from.
-                    if (!navController.popBackStack(AppRoutes.METER_SELECTION, inclusive = false)) navController.popBackStack()
-                    scope.launch {
-                        val result = appSnackbar.showHkSnackbar(
-                            message = "Reading saved · ${formatMeter(value)} ${utility.defaultUnit}",
-                            actionLabel = "UNDO",
-                            icon = Icons.Default.CheckCircle,
-                            tone = HkSnackbarTone.Success,
-                        )
-                        if (result == SnackbarResult.ActionPerformed) {
-                            appUndo.undoReading(id)
-                            appSnackbar.showHkSnackbar("Reading removed")
-                        }
-                    }
-                }
+                onSaved = onReadingSaved
             )
         }
 
         // Electricity Camera Scanner Screen (CameraX + OCR)
         composable(AppRoutes.ELECTRICITY_CAMERA) {
             MainScreen(
-                viewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() },
-                onTypeReading = { navController.navigate(AppRoutes.manual(UtilityType.ELECTRICITY, it)) }
+                onTypeReading = { u, prefill -> navController.navigate(AppRoutes.manual(u, prefill)) },
+                onSaved = onReadingSaved,
             )
         }
 
         // Water Meter Scanner Screen (same CameraX + OCR flow as electricity)
         composable(AppRoutes.WATER_METER) {
             MainScreen(
-                viewModel = viewModel,
                 utilityType = UtilityType.WATER,
                 onNavigateBack = { navController.popBackStack() },
-                onTypeReading = { navController.navigate(AppRoutes.manual(UtilityType.WATER, it)) }
+                onTypeReading = { u, prefill -> navController.navigate(AppRoutes.manual(u, prefill)) },
+                onSaved = onReadingSaved,
             )
         }
 
