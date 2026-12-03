@@ -160,6 +160,11 @@ The design pages open straight from disk in a browser. There is no build step.
   - The new-cylinder page keeps the chosen colour (the prototype greys it), because the caption asks the user to pick a colour and the drawing is the preview.
   - 14-day bars reuse `HkBarChart` (`height`, `gap`, per-bar `HkBar.color` for today in the cylinder colour; empty days are short gas-red bars).
   - `gasDaysLeftColor` lives in `gas/ui/MiniGasCylinder.kt`, shared by Home and the tracker.
+- **Tracker screen files (#36):** `GasCylinderTrackerScreen.kt` (scaffold, snackbars, date pickers), `GasTrackerHero.kt`, `GasTrackerDetails.kt` (details card, size options, swatches, service dates, `CylinderDatePickerDialog`), `GasTrackerHistory.kt`. History lists saved cylinders in carousel order; the empty state (`#eGas`) is an info banner plus "No cylinders logged yet".
+  - **Order gas is left out** next to Swap cylinder until supplier data exists (6.14), the same call as Buy electricity.
+  - **No invented defaults:** a new cylinder starts with an empty supplier and notes (it used to say "Gas Depot" / "Standard 9kg propane cylinder…"). Saved cylinders keep what they have.
+  - Date pickers limit choices: bought ≤ today, started between bought and today, finished between started and today.
+  - `HkCard` now clips to its rounded shape, so pressed or selected rows in flush cards stay inside the corners.
   - First save fix: saving a brand-new cylinder while no active cylinder is saved now saves it as the active one instead of `logNewExchange`, which archived the default as a fake finished cylinder (skewing kg/day).
 
 ## Repo and Git conventions
@@ -215,3 +220,4 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-12-02 | Top-ups get their own `top_ups` table (user's choice over storing them as readings), with the first real Room migration (v1→v2) and no destructive fallback. Run-out adds top-ups since the last reading. Verified on the emulator: 40 readings survive the upgrade. |
 | 2026-12-02 | Gas tracker hero built from the prototype (6.1–6.5). The carousel lists saved cylinders only, opens on the active one, and the new-cylinder page keeps the chosen colour instead of the prototype's grey so colour picks preview. |
 | 2026-12-03 | User asked for a completed date on cylinders. Added a "Finished" date to the prototype's Service dates first (it already had `end` in its data), then built it. kg/day prefers it over "next cylinder's start", which can include days with no cylinder in use. |
+| 2026-12-03 | Gas tracker details and history rebuilt from the prototype (6.8–6.13, 8.7). Swap cylinder is built; Order gas waits for supplier data. Dropped the made-up supplier/notes defaults on new cylinders. |
