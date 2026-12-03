@@ -62,6 +62,9 @@ import de.yanneckreiss.mlkittutorial.ui.components.HkCard
 import de.yanneckreiss.mlkittutorial.ui.components.HkChip
 import de.yanneckreiss.mlkittutorial.ui.components.HkEmpty
 import de.yanneckreiss.mlkittutorial.ui.components.HkIconButton
+import de.yanneckreiss.mlkittutorial.ui.components.HkSkeleton
+import de.yanneckreiss.mlkittutorial.ui.theme.HkRadius
+import androidx.compose.foundation.shape.RoundedCornerShape
 import de.yanneckreiss.mlkittutorial.ui.components.HkSkeletonTile
 import de.yanneckreiss.mlkittutorial.ui.components.HkUtilityTile
 import de.yanneckreiss.mlkittutorial.ui.theme.HkSpacing
@@ -102,7 +105,12 @@ fun ReportsScreen(
         ) {
             item { UtilityTiles(state) { viewModel.setUtilityFilter(it) } }
             item {
-                MonthChips(
+                if (state.isLoading) {
+                    // Prototype Reports loading: three chip-sized blocks.
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        repeat(3) { HkSkeleton(80.dp, 32.dp, shape = RoundedCornerShape(HkRadius.sm)) }
+                    }
+                } else MonthChips(
                     months = state.availableMonths,
                     selected = state.selectedMonth,
                     onSelect = viewModel::setSelectedMonth,
@@ -126,7 +134,8 @@ fun ReportsScreen(
                     )
                 }
             }
-            item {
+            // The prototype's loading state has no actions: there's nothing to act on yet.
+            if (!state.isLoading) item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     HkButton(
                         text = "Custom period",
