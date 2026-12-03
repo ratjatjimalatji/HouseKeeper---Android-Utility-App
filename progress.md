@@ -156,7 +156,7 @@ Each screen above is only done when these states are built too.
 | 8.7 | Gas · no cylinder (info banner + new cylinder page + "No cylinders logged yet") | `#eGas` | ✅ #36 |
 | 8.8 | Order · no suppliers near you | `#eOrder` | ⬜ |
 | 8.9 | Scanner · can't find a reading | `#eScan` | ⬜ |
-| 8.10 | Loading skeletons (Home, Reports, Household). Building blocks ready in 0.9 (#19); wire up per screen. | Data → Loading | ⬜ |
+| 8.10 | Loading skeletons. Home: tiles, run-out hero, list rows (already matched, #29). Reports: tiles, three month-chip blocks, stat grid, chart; Custom period / Export buttons hidden until loaded. Household has nothing to load until 5.x (placeholder screen); add its skeleton (summary card + 4 member rows) with 5.4. | Data → Loading | ✅ #40 |
 | 8.11 | Offline save → "waiting to sync" → synced | Network → Offline | ⛔ backend |
 | 8.12 | Remove sample-data seeding: `ReportsViewModel` inserted fake readings into an empty database, so a new user lost the first-run state (8.1) once Reports opened, and saw made-up history. Removed; Reports shows skeletons until Room answers. | — | ✅ #28 |
 | 8.13 | Installs that already opened Reports still hold the seeded readings (ids 1000–1041; Aug–Oct 2026, descriptions "Water [L]" / "Electricity [kWh]" / "Propane Gas [kg]"). Removing them deletes data, so it needs a decision: a one-off cleanup, or leave it to reinstall / Clear all (2.10). | — | ⛔ decision |
@@ -180,6 +180,7 @@ Each screen above is only done when these states are built too.
 
 | Date | Change | PR |
 | --- | --- | --- |
+| 2026-12-03 | 8.10 done: Reports loading now matches the prototype (chip skeletons, no actions); Home already did; Household's skeleton waits for 5.4. | #40 |
 | 2026-12-03 | 7.4 done: Settings restyled to #settings; model download progress fixed and models selected once downloaded; Download my data exports CSV. | #39 |
 | 2026-12-03 | 7.1–7.3 and 8.6 done: local alerts engine and log, notification centre, settings with quiet hours, Home bell, Settings row; the worker now sends all five alert types. | #38 |
 | 2026-12-03 | 4.1–4.4 and 4.6 done, 4.7 partly: Reports rebuilt from `#reports` with the Home tiles, month + Custom chips, gas from cylinder swaps, the custom period sheet and PDF/CSV export. Old readings list, `UtilityToggleRow`, `MonthSelectorRow` and `TrendsProjectionEngine` removed. | #37 |

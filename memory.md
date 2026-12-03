@@ -66,6 +66,7 @@ The design pages open straight from disk in a browser. There is no build step.
 - **`HkUtilityTile` is the one tile for Home and Reports.** Without `selected` it's a button (Home, "last logged"). With `selected = true/false` it's a Tab-role picker (Reports, `supportingIsValue = true` for the mono month-end value).
 - **Loading (`HkLoading.kt`):**
   - First loads show skeletons in the content's shape (`HkSkeletonListRow`, `HkSkeletonTile`, `HkSkeletonText`, or `Modifier.hkSkeleton()` for anything else). Cached data shows straight away; refresh quietly.
+  - A loading screen shows no actions (the prototype's Home and Reports loading states have none): hide buttons until the data arrives.
   - Spinners (`HkSpinner`) only inside the busy control. `HkProgressBar(null)` is the indeterminate bar for sync/uploads.
   - Always pair `HkProgressBar` with a caption giving the amount ("Downloading… 62%"): amber on `surface2` is under 3:1, so the bar alone isn't enough.
   - Skeleton blocks are hidden from TalkBack; give the containing block one `contentDescription` ("Loading readings").
