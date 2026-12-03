@@ -113,7 +113,13 @@ The design pages open straight from disk in a browser. There is no build step.
   - Reports figures come only from real readings: no estimate under 3 readings in the month; confidence 3–5 low, 6–9 medium, 10+ high. Month use = measured days + average for the rest ("est."). Change vs last month only when both months have enough data.
   - Current month shows "Next 7 days"/"Month-end use"; past months show "Per day"/"Month use".
   - Cost stays "—" / "Set a tariff" until meter setup stores a tariff (spec §5). Don't add default prices.
-  - `TrendsProjectionEngine` now only builds the logged-readings list; its fixed 4.2% trend and default rates/previous-month totals are gone.
+- **Reports screen (#37)** follows `#reports`: tiles, month chips + Custom, stat grid, chart with a footnote, Custom period / Export buttons. The old "Logged readings" list is gone (not in the prototype; History has the readings), along with `TrendsProjectionEngine`, `UtilityToggleRow` and `MonthSelectorRow`.
+  - `buildReportsState` (in `ReportsViewModel.kt`) is a pure function so tile values, gas and period figures are unit-tested.
+  - **Gas on Reports comes from cylinders, not readings** (`GasReportCalculator`): each day gets the kg/day of the cylinder in use that day (a finished one's own rate, the active one's household average), hatched ahead in the current month. Needs one used-up cylinder; confidence 1–2 low, 3–5 medium, 6+ high. The old "Propane Gas [kg]" readings are ignored.
+  - **Custom period** (`PeriodEstimator`): presets start today, picked dates are inclusive. Readings use `RunOutCalculator.rateWindow`; gas uses `GasProjection.kgPerDay`. A rate always shows at least Low confidence (it rests on 2+ readings), and the caption says what it's based on and up to when. No weather adjustment and no cost until a tariff exists, unlike the prototype copy.
+  - **Export** (`ReportExporter`): PDF via `PdfDocument` (A4, period, totals, daily bars, reading list) or CSV `date,reading,change_since_previous,unit`, shared from `cache/exports` through the FileProvider. Not offered for gas yet. No household name, "logged by" or Copy link until households and the backend exist.
+  - `HkBarChartCard` has a `footnote` slot; `CylinderDatePickerDialog` takes an optional `title`.
+  - Month chips are a scrolling `Row`, not a `LazyRow`: a keyed LazyRow jumped to "Custom" when the months loaded.
 - **Compose 1.5 gotcha:** never `return@Column` / `return@Row` (early return inside an inline layout lambda) in a composable. It corrupts the composer's group stack and crashes at launch (`ArrayIndexOutOfBoundsException` in `IntStack.peek2`). Split into composables and use `if`/`when`.
 - **Home (`home/`):** `HomeViewModel` combines all readings with `GasCylinderRepository.cylinderHistory` through the pure `buildHomeState` (unit-tested). "Has a cylinder" = an `isActive` cylinder in history (the repository's `activeCylinder` is a default 9 kg one when nothing is saved, so don't use it for that). Rows and the hero's Details open the Usage screen for that utility.
 - **Run-out hero (`home/RunOutCard.kt`, `RunOutCalculator`):**
@@ -192,6 +198,7 @@ The design pages open straight from disk in a browser. There is no build step.
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-03 | Reports rebuilt from `#reports` (4.1–4.4, 4.6, 4.7 partly). Gas reports estimated from cylinder swaps. Custom period has no cost or weather adjustment, and export has no Copy link, household name or gas, until tariffs, the backend and households exist. |
 | 2026-11-26 | Chose Amber Daylight (layout B + C's tiles) out of three explorations and three light themes. |
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |

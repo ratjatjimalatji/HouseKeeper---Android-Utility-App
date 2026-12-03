@@ -85,13 +85,13 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 
 | # | Feature | Spec | Compose target | Status | PR |
 | --- | --- | --- | --- | --- | --- |
-| 4.1 | **Reuse the Home utility tiles** as the utility picker (month-end value, selected border). `HkUtilityTile(selected=…, supportingIsValue=true)` is ready (#18); needs a month-end value per utility from `ReportsViewModel`. | 4.5 | replaces `UtilityToggleRow.kt` | ⬜ | |
-| 4.2 | Month chips + Custom chip | 4.5 | `MonthSelectorRow.kt` (month chips are `HkChip` since #16; the Custom chip is still missing) | 🟡 | |
-| 4.3 | Stat grid: next 7 days **with confidence**, month-end use, month-end cost, based on N readings | 4.4 | `ReportsProjectionCards.kt` | 🟡 | |
-| 4.4 | Daily usage as a **bar chart** (not line) with anomaly explanation | 4.4 | replaces `ReportsLineGraph.kt` | ⬜ | |
+| 4.1 | **Home utility tiles** as the utility picker: month-end (current month) or month use per utility, "—" without enough data, selected amber border, Tab role; skeleton tiles while loading | 4.5 | `ReportsScreen.kt` (`UtilityTiles`), `buildReportsState` | ✅ | #37 |
+| 4.2 | Month chips ("Dec 2026", past 6 months) + Custom chip (opens the period sheet) | 4.5 | `ReportsScreen.kt` (`MonthChips`) | ✅ | #37 |
+| 4.3 | Stat grid: next 7 days **with confidence**, month-end use, month-end cost, based on N readings. Gas: from cylinder swaps ("Based on N swaps", "At 0.30 kg/day"). | 4.4 | `ReportStatGrid.kt`, `GasReportCalculator.kt` | ✅ | #26, #37 |
+| 4.4 | Daily usage as a **bar chart** with an explanation under it (unusual days / "Estimated from cylinder swaps" for gas, bars spread evenly between swaps) | 4.4 | `DailyUsageChart.kt` (`HkBarChartCard` footnote) | ✅ | #25, #37 |
 | 4.5 | Tariff and cost in rand | 4.4 | `ReportsViewModel.kt` | ⬜ | |
-| 4.6 | Custom period sheet (presets + pick dates → usage, cost, confidence) | 4.4 | new sheet | ⬜ | |
-| 4.7 | Export sheet: PDF or CSV, share or copy link | 4.5 | `export/UtilityExportManager.kt` (CSV exists) | 🟡 | |
+| 4.6 | Custom period sheet: Next 7 / Next 14 / Until month-end + Pick dates → expected use, confidence and what it's based on. Cost waits for a tariff (4.5); no weather adjustment yet. | 4.4 | `ReportsSheets.kt` (`CustomPeriodSheet`), `PeriodEstimator.kt` | ✅ | #37 |
+| 4.7 | Export sheet: PDF report (period, totals, daily chart, reading list) or CSV readings, via the share sheet ✅ #37. Copy link ⛔ backend (S3 links); household name and "logged by" wait for households; gas export waits for cylinder history in the file. | 4.5 | `ReportsSheets.kt` (`ExportSheet`), `export/ReportExporter.kt` | 🟡 | #37 |
 | 4.8 | AI suggestion card with Helpful / Not relevant / Already doing this | 4.7 | new | ⛔ backend | |
 | 4.9 | Weather context on anomalies | 4.4 | `WeatherCorrelationEngine.kt` | 🟡 | |
 | 4.10 | Anomaly detection | 4.4 | `AnomalyDetector.kt` | ✅ | |
@@ -180,6 +180,7 @@ Each screen above is only done when these states are built too.
 
 | Date | Change | PR |
 | --- | --- | --- |
+| 2026-12-03 | 4.1–4.4 and 4.6 done, 4.7 partly: Reports rebuilt from `#reports` with the Home tiles, month + Custom chips, gas from cylinder swaps, the custom period sheet and PDF/CSV export. Old readings list, `UtilityToggleRow`, `MonthSelectorRow` and `TrendsProjectionEngine` removed. | #37 |
 | 2026-12-03 | 6.8–6.13 and 8.7 done: gas tracker details card, history rows, Swap cylinder and the no-cylinder state; screen split into hero / details / history files. | #36 |
 | 2026-12-03 | 6.16 done (user request): finished date for used-up cylinders, added to the prototype first; kg/day uses it. | #35 |
 | 2026-12-02 | 6.1–6.5 done: gas tracker hero with the projected level on the cylinder, side panel and 14-day bars. Fixed a first save archiving the unsaved default cylinder. | #34 |
