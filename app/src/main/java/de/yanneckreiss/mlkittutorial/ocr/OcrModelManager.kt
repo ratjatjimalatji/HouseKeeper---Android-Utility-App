@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
@@ -69,54 +70,61 @@ class OcrModelManager @Inject constructor(
         _downloadStatusMap.value = statusMap
     }
 
-    suspend fun downloadModel(model: OcrModel) {
-        if (model.isDefault || model.downloadUrl.isBlank()) return
+    /** One model's status; never stores a mutable map, so every change is emitted. */
+    private fun setStatus(id: String, status: ModelDownloadStatus) =
+        _downloadStatusMap.update { it + (id to status) }
 
-        withContext(Dispatchers.IO) {
-            val statusMap = _downloadStatusMap.value.toMutableMap()
-            statusMap[model.id] = ModelDownloadStatus.Downloading(0)
-            _downloadStatusMap.value = statusMap
-
+    /**
+     * Downloads [model] and reports progress (whole percent, only when it changes). Returns true
+     * when the file is on disk.
+     *
+     * Before #39 the first update stored a MutableMap in the StateFlow and later updates mutated
+     * that same map, so StateFlow saw every new copy as equal and the screen stayed at
+     * "Downloading… 0%" even after the file had finished (progress 7.4).
+     */
+    suspend fun downloadModel(model: OcrModel): Boolean {
+        if (model.isDefault || model.downloadUrl.isBlank()) return true
+        return withContext(Dispatchers.IO) {
+            setStatus(model.id, ModelDownloadStatus.Downloading(0))
+            val targetFile = getModelFile(model)
+            val partFile = File(targetFile.parentFile, targetFile.name + ".part")
             try {
-                val url = URL(model.downloadUrl)
-                val connection = url.openConnection() as HttpURLConnection
-                connection.connectTimeout = 15000
-                connection.readTimeout = 15000
+                val connection = (URL(model.downloadUrl).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 15000
+                    readTimeout = 15000
+                }
                 connection.connect()
-
-                val fileLength = connection.contentLength
-                val inputStream = connection.inputStream
-                val targetFile = getModelFile(model)
-                val outputStream = FileOutputStream(targetFile)
-
-                val buffer = ByteArray(8192)
-                var totalBytesRead = 0L
-                var bytesRead: Int
-
-                while (inputStream.read(buffer).also { bytesRead = it } != -1) {
-                    outputStream.write(buffer, 0, bytesRead)
-                    totalBytesRead += bytesRead
-
-                    if (fileLength > 0) {
-                        val progress = ((totalBytesRead * 100) / fileLength).toInt()
-                        statusMap[model.id] = ModelDownloadStatus.Downloading(progress)
-                        _downloadStatusMap.value = statusMap.toMap()
+                if (connection.responseCode !in 200..299) error("Server said ${connection.responseCode}")
+                val fileLength = connection.contentLengthLong
+                var lastPercent = 0
+                connection.inputStream.use { input ->
+                    FileOutputStream(partFile).use { output ->
+                        val buffer = ByteArray(8192)
+                        var total = 0L
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read == -1) break
+                            output.write(buffer, 0, read)
+                            total += read
+                            if (fileLength > 0) {
+                                val percent = ((total * 100) / fileLength).toInt()
+                                if (percent != lastPercent) {
+                                    lastPercent = percent
+                                    setStatus(model.id, ModelDownloadStatus.Downloading(percent))
+                                }
+                            }
+                        }
                     }
                 }
-
-                outputStream.flush()
-                outputStream.close()
-                inputStream.close()
                 connection.disconnect()
-
-                statusMap[model.id] = ModelDownloadStatus.Downloaded(targetFile.absolutePath, targetFile.length())
-                _downloadStatusMap.value = statusMap.toMap()
+                // Only a complete file counts as downloaded.
+                if (!partFile.renameTo(targetFile)) error("Couldn't save the model")
+                setStatus(model.id, ModelDownloadStatus.Downloaded(targetFile.absolutePath, targetFile.length()))
+                true
             } catch (e: Exception) {
-                val targetFile = getModelFile(model)
-                if (targetFile.exists()) targetFile.delete()
-
-                statusMap[model.id] = ModelDownloadStatus.Error(e.localizedMessage ?: "Download failed")
-                _downloadStatusMap.value = statusMap.toMap()
+                partFile.delete()
+                setStatus(model.id, ModelDownloadStatus.Error(e.localizedMessage ?: "Download failed"))
+                false
             }
         }
     }

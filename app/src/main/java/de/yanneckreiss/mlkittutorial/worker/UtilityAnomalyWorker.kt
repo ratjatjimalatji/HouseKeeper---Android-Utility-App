@@ -1,12 +1,6 @@
 package de.yanneckreiss.mlkittutorial.worker
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
-import android.os.Build
-import androidx.core.app.NotificationCompat
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -15,74 +9,29 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import de.yanneckreiss.mlkittutorial.MainActivity
-import de.yanneckreiss.mlkittutorial.core.database.AppDatabase
-import de.yanneckreiss.mlkittutorial.entry.domain.model.AnomalySeverity
-import de.yanneckreiss.mlkittutorial.entry.domain.util.AnomalyDetector
+import dagger.hilt.android.EntryPointAccessors
+import de.yanneckreiss.mlkittutorial.notifications.data.AlertsEntryPoint
 import java.util.concurrent.TimeUnit
 
+/**
+ * Background check for reminders and alerts (spec §6): every 12 hours, and right after a reading
+ * is saved. [AlertsService] decides what's due (respecting each switch), logs it for the
+ * notification centre and posts it unless quiet hours hold it back. The name stays for the
+ * already-scheduled unique work; it covers all five alert types now, not only anomalies.
+ */
 class UtilityAnomalyWorker(
     private val context: Context,
     params: WorkerParameters
 ) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result {
-        return try {
-            val db = AppDatabase.build(context)
-
-            val recentEntries = db.entryDao().getRecentEntries(50)
-            val anomalies = AnomalyDetector.detectAnomalies(recentEntries)
-
-            val criticalOrWarning = anomalies.filter { it.severity != AnomalySeverity.INFO }
-            if (criticalOrWarning.isNotEmpty()) {
-                val latest = criticalOrWarning.first()
-                showAnomalyNotification(latest.title, latest.message)
-            }
-
-            Result.success()
-        } catch (e: Exception) {
-            e.printStackTrace()
-            Result.retry()
-        }
-    }
-
-    private fun showAnomalyNotification(title: String, message: String) {
-        val channelId = "utility_anomalies_channel"
-        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                channelId,
-                "Utility Anomaly Alerts",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Notifies users of unusual utility consumption spikes and potential leaks"
-                enableVibration(true)
-            }
-            notificationManager.createNotificationChannel(channel)
-        }
-
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            0,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val notification = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(android.R.drawable.stat_notify_error)
-            .setContentTitle(title)
-            .setContentText(message)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setContentIntent(pendingIntent)
-            .setAutoCancel(true)
-            .build()
-
-        notificationManager.notify(1001, notification)
+    override suspend fun doWork(): Result = try {
+        EntryPointAccessors.fromApplication(context.applicationContext, AlertsEntryPoint::class.java)
+            .alertsService()
+            .refreshAndPost()
+        Result.success()
+    } catch (e: Exception) {
+        e.printStackTrace()
+        Result.retry()
     }
 
     companion object {

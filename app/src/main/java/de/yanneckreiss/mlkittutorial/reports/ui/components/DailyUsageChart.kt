@@ -23,6 +23,7 @@ fun DailyUsageChart(
     month: MonthOption,
     modifier: Modifier = Modifier,
     loading: Boolean = false,
+    footnote: (@Composable () -> Unit)? = null,
 ) {
     // Reset the selection when the month or utility changes.
     var selected by rememberSaveable(month.monthKey, utility) { mutableStateOf<Int?>(null) }
@@ -43,6 +44,7 @@ fun DailyUsageChart(
         onSelect = { selected = it },
         loading = loading,
         hasData = usage.hasEnoughData,
+        footnote = footnote,
     )
 }
 

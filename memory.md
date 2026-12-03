@@ -113,7 +113,26 @@ The design pages open straight from disk in a browser. There is no build step.
   - Reports figures come only from real readings: no estimate under 3 readings in the month; confidence 3–5 low, 6–9 medium, 10+ high. Month use = measured days + average for the rest ("est."). Change vs last month only when both months have enough data.
   - Current month shows "Next 7 days"/"Month-end use"; past months show "Per day"/"Month use".
   - Cost stays "—" / "Set a tariff" until meter setup stores a tariff (spec §5). Don't add default prices.
-  - `TrendsProjectionEngine` now only builds the logged-readings list; its fixed 4.2% trend and default rates/previous-month totals are gone.
+- **Settings (#39):**
+  - Rows the prototype shows but the app can't back yet (profile card, Units & currency, Theme, Ad preferences, Delete account) are left out rather than shown as dead rows. Add each with its feature (accounts 5.x, dark theme, ads).
+  - Scanner models: tapping one that isn't on the phone downloads it, and it's selected only when the download completes. Downloads go to `<file>.part` and are renamed when complete, so a half file never counts as downloaded.
+  - Gotcha: never put a `MutableMap` in a `StateFlow` and mutate it. StateFlow compares by equality, so later updates aren't emitted. That's why the download showed "0%" forever. Use `_flow.update { it + (k to v) }`.
+  - Model names follow the prototype ("ML Kit", "7-segment model", "Slashed-zero model"); sizes are the real downloads (2.3 MB, 4.1 MB). Ids and filenames are unchanged, so saved selections and downloads still work.
+- **Notifications (#38), local until the backend sends push (spec §6 "Server-side scheduling"):**
+  - `AlertsEngine.check` (pure) decides what's due: buy electricity (prepaid, ≤3 days, id per day so it repeats daily until a top-up), gas low (active cylinder ≤5 days, once per cylinder), log nudge (≥4 days since the last electricity/water reading, once per last reading), unusual usage (warning/critical spikes from the last 14 days, once per reading; not "Propane Gas [kg]" readings), monthly summary (first week of the month, once per month; use only, no rand).
+  - The alert **id is the de-duplication key**; `AlertStore.add` drops ids already logged. Keep ids stable when changing copy.
+  - `AlertStore` keeps the log (newest 100) and settings as JSON in `notification_prefs` SharedPreferences, like the gas cylinders: no Room table or migration. Defaults follow the prototype: everything on except the nudge, quiet 22:00–06:30.
+  - `AlertsService.refresh()` logs only (the centre and app start call it); `refreshAndPost()` also posts unread, unposted alerts from the last 2 days, unless it's quiet hours or permission is missing. `UtilityAnomalyWorker` keeps its name (scheduled unique work) and now just calls `refreshAndPost()` through a Hilt `@EntryPoint`.
+  - Leaving the centre marks everything read (clears the bell dot). A tapped system notification carries `alert_target`; `MainActivity` → `AppNavHost(openTarget)` opens the screen.
+  - POST_NOTIFICATIONS is asked for from a banner on Notification settings ("Permissions on demand"), not at launch.
+  - Not built yet: join requests (need households), per-alert thresholds, per-household settings.
+- **Reports screen (#37)** follows `#reports`: tiles, month chips + Custom, stat grid, chart with a footnote, Custom period / Export buttons. The old "Logged readings" list is gone (not in the prototype; History has the readings), along with `TrendsProjectionEngine`, `UtilityToggleRow` and `MonthSelectorRow`.
+  - `buildReportsState` (in `ReportsViewModel.kt`) is a pure function so tile values, gas and period figures are unit-tested.
+  - **Gas on Reports comes from cylinders, not readings** (`GasReportCalculator`): each day gets the kg/day of the cylinder in use that day (a finished one's own rate, the active one's household average), hatched ahead in the current month. Needs one used-up cylinder; confidence 1–2 low, 3–5 medium, 6+ high. The old "Propane Gas [kg]" readings are ignored.
+  - **Custom period** (`PeriodEstimator`): presets start today, picked dates are inclusive. Readings use `RunOutCalculator.rateWindow`; gas uses `GasProjection.kgPerDay`. A rate always shows at least Low confidence (it rests on 2+ readings), and the caption says what it's based on and up to when. No weather adjustment and no cost until a tariff exists, unlike the prototype copy.
+  - **Export** (`ReportExporter`): PDF via `PdfDocument` (A4, period, totals, daily bars, reading list) or CSV `date,reading,change_since_previous,unit`, shared from `cache/exports` through the FileProvider. Not offered for gas yet. No household name, "logged by" or Copy link until households and the backend exist.
+  - `HkBarChartCard` has a `footnote` slot; `CylinderDatePickerDialog` takes an optional `title`.
+  - Month chips are a scrolling `Row`, not a `LazyRow`: a keyed LazyRow jumped to "Custom" when the months loaded.
 - **Compose 1.5 gotcha:** never `return@Column` / `return@Row` (early return inside an inline layout lambda) in a composable. It corrupts the composer's group stack and crashes at launch (`ArrayIndexOutOfBoundsException` in `IntStack.peek2`). Split into composables and use `if`/`when`.
 - **Home (`home/`):** `HomeViewModel` combines all readings with `GasCylinderRepository.cylinderHistory` through the pure `buildHomeState` (unit-tested). "Has a cylinder" = an `isActive` cylinder in history (the repository's `activeCylinder` is a default 9 kg one when nothing is saved, so don't use it for that). Rows and the hero's Details open the Usage screen for that utility.
 - **Run-out hero (`home/RunOutCard.kt`, `RunOutCalculator`):**
@@ -143,12 +162,29 @@ The design pages open straight from disk in a browser. There is no build step.
 - **Drawing heights**: 190 / 225 / 265 / 305 dp (`PropaneGasCylinderComposable`).
 - **Colours** (`DefaultGasCylinderColors`): Propane Red `#D32F2F`, Industrial Blue `#1976D2`, Charcoal Slate `#37474F`, Camping Green `#2E7D32`, Safety Orange `#F57C00`, Steel Silver `#78909C`, Caution Yellow `#FBC02D`, Deep Teal `#00796B`, Plum Purple `#6A1B9A`.
 - **Projection (in code: `gas/model/GasProjection.kt`, #27):**
-  - There's no end date on a cylinder: a finished cylinder lasted from its usage start until the next cylinder's usage start.
-  - Rate: kg/day = the average of `size ÷ days lasted` over finished cylinders.
+  - A used-up cylinder ends on its **finished date** (`GasCylinder.finishedDate`, #35), or else the next cylinder's usage start (`GasProjection.endOf`). Data saved before #35 has no finished date and uses the fallback; never invent one.
+  - Finished-date rules (`withStatus`, `withUsageStart`, `withFinishedDate`, from the prototype's `cylStatus`): Used up dates it today unless it has a date, Active clears it, it stays between the usage start and today, and a swap (`logNewExchange`) ends the old cylinder on the new one's start. Stored as an optional ISO string in the SharedPreferences JSON (`GasCylinderDto.finishedDate`); old JSON without it loads as null, so no migration.
+  - Rate: kg/day = the average of `size ÷ days lasted` (start → end above) over finished cylinders.
   - Level = (size − rate × days in use) ÷ size.
   - Days left = kg left ÷ rate.
   - Fallback with no history: size ÷ the default duration.
   - Days-left colour: under 5 days Danger, under 10 Electricity amber, otherwise Success.
+
+- **Tracker hero (`GasHeroPanels`, `CylinderHeroVisualCard`, #34):**
+  - Carousel pages come from **saved history only** (`carouselOrder`: active first, then newest start). The repository's `activeCylinder` is a default when nothing is saved, so it is never a page. The pager opens on the focused (active) cylinder via `initialPage`, and focus follows `settledPage`, not `currentPage` (mid-swipe pages used to reset the draft).
+  - The focused page draws the form's draft, so size/colour/status edits preview live.
+  - The unsaved new cylinder is kept in `GasCylinderViewModel.newCylinderDraft` while the user looks at saved cylinders, so its size and colour survive swiping away and back (the user asked for this). It's cleared once saved.
+  - A used-up cylinder's "Lasted" = until its finished date or the next cylinder's start. With neither it shows "—", never a made-up end.
+  - New-cylinder caption says "at your X kg/day" only with a learned rate; otherwise "at a typical X kg/day".
+  - The new-cylinder page keeps the chosen colour (the prototype greys it), because the caption asks the user to pick a colour and the drawing is the preview.
+  - 14-day bars reuse `HkBarChart` (`height`, `gap`, per-bar `HkBar.color` for today in the cylinder colour; empty days are short gas-red bars).
+  - `gasDaysLeftColor` lives in `gas/ui/MiniGasCylinder.kt`, shared by Home and the tracker.
+- **Tracker screen files (#36):** `GasCylinderTrackerScreen.kt` (scaffold, snackbars, date pickers), `GasTrackerHero.kt`, `GasTrackerDetails.kt` (details card, size options, swatches, service dates, `CylinderDatePickerDialog`), `GasTrackerHistory.kt`. History lists saved cylinders in carousel order; the empty state (`#eGas`) is an info banner plus "No cylinders logged yet".
+  - **Order gas is left out** next to Swap cylinder until supplier data exists (6.14), the same call as Buy electricity.
+  - **No invented defaults:** a new cylinder starts with an empty supplier and notes (it used to say "Gas Depot" / "Standard 9kg propane cylinder…"). Saved cylinders keep what they have.
+  - Date pickers limit choices: bought ≤ today, started between bought and today, finished between started and today.
+  - `HkCard` now clips to its rounded shape, so pressed or selected rows in flush cards stay inside the corners.
+  - First save fix: saving a brand-new cylinder while no active cylinder is saved now saves it as the active one instead of `logNewExchange`, which archived the default as a fake finished cylinder (skewing kg/day).
 
 ## Repo and Git conventions
 
@@ -175,6 +211,9 @@ The design pages open straight from disk in a browser. There is no build step.
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-03 | Settings shows only rows that work today; profile, units, theme, ads and delete account come with their features. |
+| 2026-12-03 | Notifications built locally (7.1–7.3): a pure alerts engine with stable ids, a SharedPreferences log and settings instead of a Room table, so the server can take over without a migration to undo. Notification permission is asked for from the settings banner. /advisor isn't available in this environment; the choice is reversible and recorded here. |
+| 2026-12-03 | Reports rebuilt from `#reports` (4.1–4.4, 4.6, 4.7 partly). Gas reports estimated from cylinder swaps. Custom period has no cost or weather adjustment, and export has no Copy link, household name or gas, until tariffs, the backend and households exist. |
 | 2026-11-26 | Chose Amber Daylight (layout B + C's tiles) out of three explorations and three light themes. |
 | 2026-11-26 | Daily usage uses bar charts. Report utility picker reuses the Home tiles. Activity goes in a card. |
 | 2026-11-26 | Gas tracker keeps the existing behaviour (carousel, row pickers, dynamic sizing) and adds a projected level, history-based kg/day, and real-colour mini cylinders. |
@@ -201,3 +240,6 @@ The design pages open straight from disk in a browser. There is no build step.
 | 2026-11-30 | Removed natural gas as a utility. Gas means LPG cylinders only. Legacy gas descriptions map to Propane, and sample data seeds Water instead (PR: feature/remove-natural-gas-utility). |
 | 2026-11-29 | `design/prototype.html` (+ design system) is the source of truth for UI and behaviour. The spec guides scope and rules. `/advisor` is consulted for architecture, prototype/spec conflicts and high-risk steps. `/gitflow` is used for every change. |
 | 2026-12-02 | Top-ups get their own `top_ups` table (user's choice over storing them as readings), with the first real Room migration (v1→v2) and no destructive fallback. Run-out adds top-ups since the last reading. Verified on the emulator: 40 readings survive the upgrade. |
+| 2026-12-02 | Gas tracker hero built from the prototype (6.1–6.5). The carousel lists saved cylinders only, opens on the active one, and the new-cylinder page keeps the chosen colour instead of the prototype's grey so colour picks preview. |
+| 2026-12-03 | User asked for a completed date on cylinders. Added a "Finished" date to the prototype's Service dates first (it already had `end` in its data), then built it. kg/day prefers it over "next cylinder's start", which can include days with no cylinder in use. |
+| 2026-12-03 | Gas tracker details and history rebuilt from the prototype (6.8–6.13, 8.7). Swap cylinder is built; Order gas waits for supplier data. Dropped the made-up supplier/notes defaults on new cylinders. |

@@ -30,7 +30,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.yanneckreiss.mlkittutorial.entry.data.local.UtilityType
 import de.yanneckreiss.mlkittutorial.gas.model.gasColorName
 import de.yanneckreiss.mlkittutorial.gas.ui.MiniGasCylinder
+import de.yanneckreiss.mlkittutorial.gas.ui.gasDaysLeftColor
 import de.yanneckreiss.mlkittutorial.ui.components.HkAppBar
+import de.yanneckreiss.mlkittutorial.ui.components.HkIconButton
+import androidx.compose.material.icons.outlined.Notifications
 import de.yanneckreiss.mlkittutorial.ui.components.HkAvatar
 import de.yanneckreiss.mlkittutorial.ui.components.HkAvatarSize
 import de.yanneckreiss.mlkittutorial.ui.components.HkAvatarTone
@@ -64,10 +67,12 @@ fun HomeScreen(
     onOpenGas: () -> Unit,
     onOpenUsage: (UtilityType) -> Unit,
     onTopUp: () -> Unit,
+    onOpenNotifications: () -> Unit = {},
+    hasUnreadAlerts: Boolean = false,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeContent(state, onScanElectricity, onScanWater, onOpenGas, onOpenUsage, onTopUp)
+    HomeContent(state, onScanElectricity, onScanWater, onOpenGas, onOpenUsage, onTopUp, onOpenNotifications, hasUnreadAlerts)
 }
 
 @Composable
@@ -78,6 +83,8 @@ internal fun HomeContent(
     onOpenGas: () -> Unit,
     onOpenUsage: (UtilityType) -> Unit,
     onTopUp: () -> Unit,
+    onOpenNotifications: () -> Unit = {},
+    hasUnreadAlerts: Boolean = false,
 ) {
     Column(
         Modifier
@@ -85,7 +92,14 @@ internal fun HomeContent(
             .background(HkTheme.colors.bg)
             .verticalScroll(rememberScrollState()),
     ) {
-        HkAppBar("House Check")
+        HkAppBar("House Check") {
+            HkIconButton(
+                icon = Icons.Outlined.Notifications,
+                contentDescription = if (hasUnreadAlerts) "Notifications, new alerts" else "Notifications",
+                onClick = onOpenNotifications,
+                showBadge = hasUnreadAlerts,
+            )
+        }
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
             // No early returns in here: return@Column breaks Compose 1.5's group stack (crash).
             when {
@@ -212,14 +226,6 @@ private fun GasRow(gas: GasSummary?, onClick: () -> Unit, showDivider: Boolean) 
         onClick = onClick,
         showDivider = showDivider,
     )
-}
-
-/** memory.md › Gas: under 5 days Danger, under 10 Electricity amber (as warning text), otherwise Success. */
-@Composable
-private fun gasDaysLeftColor(daysLeft: Int): Color = when {
-    daysLeft < 5 -> HkTheme.colors.danger
-    daysLeft < 10 -> HkTheme.colors.warning
-    else -> HkTheme.colors.success
 }
 
 @Composable

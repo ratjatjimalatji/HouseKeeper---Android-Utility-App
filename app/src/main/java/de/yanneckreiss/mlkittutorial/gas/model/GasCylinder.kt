@@ -50,10 +50,11 @@ data class CylinderSizeInfo(
 )
 
 val CylinderSizeInfoList: List<CylinderSizeInfo> = listOf(
-    CylinderSizeInfo(4, "4 kg", "Portable / Camping & Cooker", 20),
-    CylinderSizeInfo(9, "9 kg", "Standard BBQ & Patio Heater", 50),
-    CylinderSizeInfo(14, "14 kg", "Domestic Household & Stove", 85),
-    CylinderSizeInfo(48, "48 kg", "Commercial & Whole-House Heating", 240)
+    // Copy from design/hk-cylinder.js `HK_CYL_SIZES`.
+    CylinderSizeInfo(4, "4 kg", "Camping & cooker", 20),
+    CylinderSizeInfo(9, "9 kg", "BBQ & patio", 50),
+    CylinderSizeInfo(14, "14 kg", "Household stove", 85),
+    CylinderSizeInfo(48, "48 kg", "Whole-house heating", 240)
 )
 
 /**
@@ -67,8 +68,13 @@ data class GasCylinder(
     val boughtDate: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault()),
     val usageStartDate: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault()),
     val notes: String = "",
-    val supplier: String = "LPG Supplier",
-    val isActive: Boolean = true
+    val supplier: String = "",
+    val isActive: Boolean = true,
+    /**
+     * The day a used-up cylinder ran out (the "Finished" date). Null for the active cylinder and for
+     * older used-up cylinders logged before this date existed; those end when the next one starts.
+     */
+    val finishedDate: LocalDate? = null
 ) {
     /**
      * Dynamically changes the color of this cylinder to [newColor].
@@ -101,6 +107,22 @@ data class GasCylinder(
     }
 
     /**
+     * Active ↔ used up (prototype `cylStatus`): marking it used up dates it today unless it already
+     * has a finished date; making it active again clears the date.
+     */
+    fun withStatus(active: Boolean, today: LocalDate): GasCylinder =
+        if (active) copy(isActive = true, finishedDate = null)
+        else copy(isActive = false, finishedDate = finishedDate ?: maxOf(usageStartDate, today))
+
+    /** New usage start; a finished date before it moves up to it. */
+    fun withUsageStart(date: LocalDate): GasCylinder =
+        copy(usageStartDate = date, finishedDate = finishedDate?.let { maxOf(it, date) })
+
+    /** The day it ran out, kept between its usage start and today. */
+    fun withFinishedDate(date: LocalDate, today: LocalDate): GasCylinder =
+        copy(finishedDate = date.coerceIn(usageStartDate, maxOf(usageStartDate, today)))
+
+    /**
      * Calculates the number of days the cylinder was in storage before being hooked up.
      */
     val daysInStorageBeforeUse: Int
@@ -110,12 +132,12 @@ data class GasCylinder(
         }
 
     /**
-     * Calculates days currently elapsed since usage started.
+     * Days in service: from usage start until [finishedDate], or until today while in use.
      */
     val daysInUse: Int
         get() {
-            val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
-            val days = usageStartDate.daysUntil(today)
+            val end = finishedDate ?: Clock.System.todayIn(TimeZone.currentSystemDefault())
+            val days = usageStartDate.daysUntil(end)
             return if (days >= 0) days else 0
         }
 
