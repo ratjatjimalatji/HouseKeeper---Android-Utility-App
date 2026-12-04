@@ -1,5 +1,8 @@
 package de.yanneckreiss.mlkittutorial.home
 
+import de.yanneckreiss.mlkittutorial.tariff.Tariffs
+import de.yanneckreiss.mlkittutorial.tariff.TariffStore
+import de.yanneckreiss.mlkittutorial.tariff.MonthCostCalculator
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -27,17 +30,20 @@ class HomeViewModel @Inject constructor(
     entryRepository: IEntryRepository,
     gasRepository: GasCylinderRepository,
     topUpRepository: TopUpRepository,
+    tariffStore: TariffStore,
 ) : ViewModel() {
 
     val uiState: StateFlow<HomeUiState> = combine(
         entryRepository.getAllEntries(),
         gasRepository.cylinderHistory,
         topUpRepository.topUps,
-    ) { entries, cylinders, topUps ->
+        tariffStore.tariffs,
+    ) { entries, cylinders, topUps, tariffs ->
         buildHomeState(
             entries = entries,
             cylinders = cylinders,
             topUps = topUps,
+            tariffs = tariffs,
             today = Clock.System.todayIn(TimeZone.currentSystemDefault()),
             nowMillis = System.currentTimeMillis(),
         )
@@ -51,6 +57,7 @@ internal fun buildHomeState(
     today: LocalDate,
     nowMillis: Long,
     topUps: List<TopUp> = emptyList(),
+    tariffs: Tariffs = Tariffs(),
 ): HomeUiState {
     fun Entry.day(): LocalDate? = runCatching { LocalDate.parse(date) }.getOrNull()
     fun Entry.millis(): Long? = timestamp.toLongOrNull()
@@ -95,5 +102,6 @@ internal fun buildHomeState(
         gas = gas,
         recent = recent,
         today = today,
+        monthCost = MonthCostCalculator.calculate(entries, cylinders, tariffs, topUps, today),
     )
 }

@@ -153,6 +153,7 @@ fun AppNavHost(
                 onTopUp = { navController.navigate(AppRoutes.TOP_UP) },
                 onOpenNotifications = { navController.navigate(AppRoutes.NOTIFICATIONS) },
                 hasUnreadAlerts = alerts.any { !it.read },
+                onOpenReports = { navController.navigateToTab(HkTab.Reports) },
             )
         }
 

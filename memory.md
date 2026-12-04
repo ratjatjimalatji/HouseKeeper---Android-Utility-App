@@ -114,6 +114,12 @@ The design pages open straight from disk in a browser. There is no build step.
   - Reports figures come only from real readings: no estimate under 3 readings in the month; confidence 3–5 low, 6–9 medium, 10+ high. Month use = measured days + average for the rest ("est."). Change vs last month only when both months have enough data.
   - Current month shows "Next 7 days"/"Month-end use"; past months show "Per day"/"Month use".
   - Cost stays "—" / "Set a tariff" until a tariff is set (Tariffs sheet, 4.5). Don't add default prices.
+- **Tariffs (#42, `tariff/`):**
+  - `TariffStore` keeps them as JSON in `tariff_prefs` SharedPreferences (like `AlertStore`), so no Room migration. Moves to household settings on the server later.
+  - `TariffMath.rateFor` gives rand per default unit (kWh, L, kg). Electricity: typed rate, else the newest top-up with an amount (R ÷ kWh). Saving the same value as the top-up rate stores nothing, so new top-ups keep updating it. Water: R/kL ÷ 1000. Gas: the active cylinder's size price, else the smallest priced size.
+  - "So far" is use on measured days only (`measuredUse`), not projected days.
+  - Home's month cost row adds up every priced utility. "vs last month" needs every one of them comparable: meters use the Reports rule (`changeVsPrevious` non-null); gas needs last month covered by cylinders day by day. Without this, a cylinder that started on 30 Nov gave "+2900% vs Nov".
+  - Money: `formatRand` gives "R1 080" (space thousands) and two decimals under R100; rates use `formatRate` "R2.89". Home already has a different `formatRand` ("350", no R) for top-ups: import the tariff one under an alias, or the explicit import wins and the top-ups show "RR350".
 - **Settings (#39):**
   - Rows the prototype shows but the app can't back yet (profile card, Units & currency, Theme, Ad preferences, Delete account) are left out rather than shown as dead rows. Add each with its feature (accounts 5.x, dark theme, ads).
   - Scanner models: tapping one that isn't on the phone downloads it, and it's selected only when the download completes. Downloads go to `<file>.part` and are renamed when complete, so a half file never counts as downloaded.
@@ -127,10 +133,11 @@ The design pages open straight from disk in a browser. There is no build step.
   - Leaving the centre marks everything read (clears the bell dot). A tapped system notification carries `alert_target`; `MainActivity` → `AppNavHost(openTarget)` opens the screen.
   - POST_NOTIFICATIONS is asked for from a banner on Notification settings ("Permissions on demand"), not at launch.
   - Not built yet: join requests (need households), per-alert thresholds, per-household settings.
+- **Stat cells can be tappable** (`HkStat.onClick`) and have a `Link` footer (primary-text "Set a tariff"), as in the prototype's `.link`.
 - **Reports screen (#37)** follows `#reports`: tiles, month chips + Custom, stat grid, chart with a footnote, Custom period / Export buttons. The old "Logged readings" list is gone (not in the prototype; History has the readings), along with `TrendsProjectionEngine`, `UtilityToggleRow` and `MonthSelectorRow`.
   - `buildReportsState` (in `ReportsViewModel.kt`) is a pure function so tile values, gas and period figures are unit-tested.
   - **Gas on Reports comes from cylinders, not readings** (`GasReportCalculator`): each day gets the kg/day of the cylinder in use that day (a finished one's own rate, the active one's household average), hatched ahead in the current month. Needs one used-up cylinder; confidence 1–2 low, 3–5 medium, 6+ high. The old "Propane Gas [kg]" readings are ignored.
-  - **Custom period** (`PeriodEstimator`): presets start today, picked dates are inclusive. Readings use `RunOutCalculator.rateWindow`; gas uses `GasProjection.kgPerDay`. A rate always shows at least Low confidence (it rests on 2+ readings), and the caption says what it's based on and up to when. No weather adjustment and no cost until a tariff exists, unlike the prototype copy.
+  - **Custom period** (`PeriodEstimator`): presets start today, picked dates are inclusive. Readings use `RunOutCalculator.rateWindow`; gas uses `GasProjection.kgPerDay`. A rate always shows at least Low confidence (it rests on 2+ readings), and the caption says what it's based on and up to when. Expected cost appears once a tariff is set ("at R2.89 / kWh"). No weather adjustment yet, unlike the prototype copy.
   - **Export** (`ReportExporter`): PDF via `PdfDocument` (A4, period, totals, daily bars, reading list) or CSV `date,reading,change_since_previous,unit`, shared from `cache/exports` through the FileProvider. Not offered for gas yet. No household name, "logged by" or Copy link until households and the backend exist.
   - `HkBarChartCard` has a `footnote` slot; `CylinderDatePickerDialog` takes an optional `title`.
   - Month chips are a scrolling `Row`, not a `LazyRow`: a keyed LazyRow jumped to "Custom" when the months loaded.
@@ -212,6 +219,7 @@ The design pages open straight from disk in a browser. There is no build step.
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-04 | Tariffs built (#42). Home's month cost compares with last month only when every priced utility has a fair comparison (a partly covered gas month gave +2900%). |
 | 2026-12-04 | Design change (user's call): the prototype had costs but nowhere to set a tariff. Added a **Tariffs** sheet to `design/prototype.html`: opened from Reports' Month-end cost cell ("Set a tariff") and Settings › Tariffs, with an Electricity / Water / Gas switch. Electricity defaults to R ÷ kWh from the latest top-up with an amount, unless the person types their own rate; water is R per kL; gas is the price of a refill per cylinder size. Flat rates only (no block tariffs yet). Saved on the phone until household settings exist (spec §5). |
 | 2026-12-03 | Settings shows only rows that work today; profile, units, theme, ads and delete account come with their features. |
 | 2026-12-03 | Notifications built locally (7.1–7.3): a pure alerts engine with stable ids, a SharedPreferences log and settings instead of a Room table, so the server can take over without a migration to undo. Notification permission is asked for from the settings banner. /advisor isn't available in this environment; the choice is reversible and recorded here. |

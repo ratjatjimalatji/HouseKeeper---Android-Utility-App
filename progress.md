@@ -51,7 +51,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | 1.1 | Utility tiles (Electricity, Water, Gas) → scanner / gas tracker, with "last logged" ("Just now", "3 h ago", "Yesterday", "28 Oct"; gas "Swapped 30 Nov" / dashed "No cylinder") | 4.3 | `home/HomeScreen.kt` | ✅ | #27 |
 | 1.2 | Electricity run-out hero: days left (red < 3, amber, green ≥ 7), kWh and rate, "lasts until about" date, 20-segment gauge, Log top-up; "Needs N more readings" under 3 readings; skeleton. Prepaid only (meter counts down), from real readings (`RunOutCalculator`); a meter that counts up keeps the electricity row. Log top-up opens the top-up form (2.9). **Buy electricity** waits for a preferred vendor (7.6). | 4.4, 4.6 | `home/RunOutCard.kt`, `reports/domain/util/RunOutCalculator.kt` | ✅ | #29 |
 | 1.3 | Gas row: mini cylinder in its real colour/size filled to the projected level, colour name, % left, level bar, days left (urgency colour), order-by date | 4.8 | `home/HomeScreen.kt`, `gas/ui/MiniGasCylinder.kt` | ✅ | #27 |
-| 1.4 | Water and electricity rows (last reading, when, recent units/day) ✅ #27. Month cost row ⬜: needs a tariff (meter setup). | 4.4, 4.5 | `home/HomeScreen.kt` | 🟡 | #27 |
+| 1.4 | Water and electricity rows (last reading, when, recent units/day) ✅ #27. Month cost row ✅ #42: "December · Month-end est. R1 080", rand so far, "+4% vs Nov" only when last month was fully measured; shown once any utility has a tariff and enough data; opens Reports. | 4.4, 4.5 | `home/HomeScreen.kt`, `tariff/MonthCost.kt` | ✅ | #27, #42 |
 | 1.5 | Recent activity **card** (last 3 readings, "You logged 3 732.8 kWh", when) ✅ #27. Other members, cylinder/top-up events and the full feed wait for households (5.x). | 4.2 | `home/HomeScreen.kt` | 🟡 | #27 |
 | 1.6 | Household switcher in the app bar (sheet) | 4.2 | new | ⛔ backend | |
 | 1.7 | Offline / syncing banner | 4.3, §6 | new | ⛔ backend | |
@@ -89,8 +89,8 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | 4.2 | Month chips ("Dec 2026", past 6 months) + Custom chip (opens the period sheet) | 4.5 | `ReportsScreen.kt` (`MonthChips`) | ✅ | #37 |
 | 4.3 | Stat grid: next 7 days **with confidence**, month-end use, month-end cost, based on N readings. Gas: from cylinder swaps ("Based on N swaps", "At 0.30 kg/day"). | 4.4 | `ReportStatGrid.kt`, `GasReportCalculator.kt` | ✅ | #26, #37 |
 | 4.4 | Daily usage as a **bar chart** with an explanation under it (unusual days / "Estimated from cylinder swaps" for gas, bars spread evenly between swaps) | 4.4 | `DailyUsageChart.kt` (`HkBarChartCard` footnote) | ✅ | #25, #37 |
-| 4.5 | Tariff and cost in rand | 4.4 | `ReportsViewModel.kt` | ⬜ | |
-| 4.6 | Custom period sheet: Next 7 / Next 14 / Until month-end + Pick dates → expected use, confidence and what it's based on. Cost waits for a tariff (4.5); no weather adjustment yet. | 4.4 | `ReportsSheets.kt` (`CustomPeriodSheet`), `PeriodEstimator.kt` | ✅ | #37 |
+| 4.5 | Tariffs sheet (Electricity / Water / Gas, flat rates): electricity from the last top-up's R ÷ kWh unless typed, water R/kL, gas refill price per 4/9/14/48 kg. Opened from Month-end cost ("Set a tariff") and Settings › Tariffs ("N of 3 set · costs in rand"); saved on the phone. Month-end cost "R1 080 · R642 so far" (past months "Month cost · At R2.89 / kWh"), Based on shows the rate. Block tariffs and household-shared tariffs come later. | `tariffSheet` | `tariff/` (`TariffStore`, `TariffMath`, `TariffSheet`), `ReportStatGrid.kt` | ✅ | #42 |
+| 4.6 | Custom period sheet: Next 7 / Next 14 / Until month-end + Pick dates → expected use, confidence and what it's based on; expected cost "at R2.89 / kWh" once a tariff is set (#42). No weather adjustment yet. | 4.4 | `ReportsSheets.kt` (`CustomPeriodSheet`), `PeriodEstimator.kt` | ✅ | #37, #42 |
 | 4.7 | Export sheet: PDF report (period, totals, daily chart, reading list) or CSV readings, via the share sheet ✅ #37. Copy link ⛔ backend (S3 links); household name and "logged by" wait for households; gas export waits for cylinder history in the file. | 4.5 | `ReportsSheets.kt` (`ExportSheet`), `export/ReportExporter.kt` | 🟡 | #37 |
 | 4.8 | AI suggestion card with Helpful / Not relevant / Already doing this | 4.7 | new | ⛔ backend | |
 | 4.9 | Weather context on anomalies | 4.4 | `WeatherCorrelationEngine.kt` | 🟡 | |
@@ -180,6 +180,7 @@ Each screen above is only done when these states are built too.
 
 | Date | Change | PR |
 | --- | --- | --- |
+| 2026-12-04 | 4.5 done: Tariffs sheet (prototype updated first), costs in rand on Reports and the Custom period sheet, Settings › Tariffs row. 1.4 month cost row done. | #42 |
 | 2026-12-03 | 8.10 done: Reports loading now matches the prototype (chip skeletons, no actions); Home already did; Household's skeleton waits for 5.4. | #40 |
 | 2026-12-03 | 7.4 done: Settings restyled to #settings; model download progress fixed and models selected once downloaded; Download my data exports CSV. | #39 |
 | 2026-12-03 | 7.1–7.3 and 8.6 done: local alerts engine and log, notification centre, settings with quiet hours, Home bell, Settings row; the worker now sends all five alert types. | #38 |

@@ -1,5 +1,9 @@
 package de.yanneckreiss.mlkittutorial.home
 
+import de.yanneckreiss.mlkittutorial.ui.components.HkIconTone
+import de.yanneckreiss.mlkittutorial.tariff.formatRand as randText
+import de.yanneckreiss.mlkittutorial.tariff.MonthCost
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -69,10 +73,11 @@ fun HomeScreen(
     onTopUp: () -> Unit,
     onOpenNotifications: () -> Unit = {},
     hasUnreadAlerts: Boolean = false,
+    onOpenReports: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeContent(state, onScanElectricity, onScanWater, onOpenGas, onOpenUsage, onTopUp, onOpenNotifications, hasUnreadAlerts)
+    HomeContent(state, onScanElectricity, onScanWater, onOpenGas, onOpenUsage, onTopUp, onOpenNotifications, hasUnreadAlerts, onOpenReports)
 }
 
 @Composable
@@ -85,6 +90,7 @@ internal fun HomeContent(
     onTopUp: () -> Unit,
     onOpenNotifications: () -> Unit = {},
     hasUnreadAlerts: Boolean = false,
+    onOpenReports: () -> Unit = {},
 ) {
     Column(
         Modifier
@@ -104,7 +110,7 @@ internal fun HomeContent(
             // No early returns in here: return@Column breaks Compose 1.5's group stack (crash).
             when {
                 state.loading -> HomeLoading()
-                else -> HomeLoaded(state, onScanElectricity, onScanWater, onOpenGas, onOpenUsage, onTopUp)
+                else -> HomeLoaded(state, onScanElectricity, onScanWater, onOpenGas, onOpenUsage, onTopUp, onOpenReports)
             }
         }
     }
@@ -118,6 +124,7 @@ private fun HomeLoaded(
     onOpenGas: () -> Unit,
     onOpenUsage: (UtilityType) -> Unit,
     onTopUp: () -> Unit,
+    onOpenReports: () -> Unit,
 ) {
     // 1.1 Utility tiles
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -162,12 +169,12 @@ private fun HomeLoaded(
         if (runOut != null && state.today != null) {
             RunOutCard(runOut, state.today, onOpenDetails = { onOpenUsage(UtilityType.ELECTRICITY) }, onTopUp = onTopUp, modifier = Modifier.padding(top = 10.dp))
         }
-        HomeRows(state, onOpenGas, onOpenUsage)
+        HomeRows(state, onOpenGas, onOpenUsage, onOpenReports)
     }
 }
 
 @Composable
-private fun HomeRows(state: HomeUiState, onOpenGas: () -> Unit, onOpenUsage: (UtilityType) -> Unit) {
+private fun HomeRows(state: HomeUiState, onOpenGas: () -> Unit, onOpenUsage: (UtilityType) -> Unit, onOpenReports: () -> Unit) {
     // 1.3 / 1.4 Meter rows
     val rows = buildList<@Composable (Boolean) -> Unit> {
         add { divider -> GasRow(state.gas, onOpenGas, divider) }
@@ -176,6 +183,7 @@ private fun HomeRows(state: HomeUiState, onOpenGas: () -> Unit, onOpenUsage: (Ut
             state.electricity?.let { s -> add { divider -> MeterRow(s, { onOpenUsage(s.utility) }, divider) } }
         }
         state.water?.let { s -> add { divider -> MeterRow(s, { onOpenUsage(s.utility) }, divider) } }
+        state.monthCost?.let { c -> add { divider -> MonthCostRow(c, onOpenReports, divider) } }
     }
     HkCard(Modifier.padding(top = 10.dp), contentPadding = PaddingValues(0.dp)) {
         rows.forEachIndexed { i, row -> row(i < rows.lastIndex) }
@@ -226,6 +234,43 @@ private fun GasRow(gas: GasSummary?, onClick: () -> Unit, showDivider: Boolean) 
         onClick = onClick,
         showDivider = showDivider,
     )
+}
+
+/** 1.4 Month cost row: opens Reports, where tariffs are set. */
+@Composable
+private fun MonthCostRow(c: MonthCost, onClick: () -> Unit, showDivider: Boolean) {
+    val change = c.changeVsPrevious
+    HkListRow(
+        title = c.monthName,
+        supportingText = "Month-end est. ${randText(c.monthEnd)}",
+        leading = { HkIconBadge(Icons.Outlined.Payments, HkIconTone.Success) },
+        trailing = {
+            HkListValue(
+                randText(c.soFar ?: c.monthEnd),
+                caption = monthCostCaption(c),
+                captionColor = when {
+                    change == null || change.roundToInt() == 0 -> null
+                    change > 0 -> HkTheme.colors.danger
+                    else -> HkTheme.colors.success
+                },
+            )
+        },
+        onClick = onClick,
+        showDivider = showDivider,
+    )
+}
+
+/** "+4% vs Oct", "−3% vs Oct", "so far" (no comparison), or "estimate" before any measured day. */
+internal fun monthCostCaption(c: MonthCost): String {
+    val change = c.changeVsPrevious
+    return when {
+        change != null -> {
+            val pct = change.roundToInt()
+            "${if (pct > 0) "+" else if (pct < 0) "−" else "±"}${kotlin.math.abs(pct)}% vs ${c.previousMonthShort}"
+        }
+        c.soFar != null -> "so far"
+        else -> "estimate"
+    }
 }
 
 @Composable
