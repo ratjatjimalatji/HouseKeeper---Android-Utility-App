@@ -200,7 +200,7 @@ private fun kwh(v: Double): AnnotatedString = buildAnnotatedString {
 }
 
 /** Shows "R " before the amount (prototype prefix) without putting it in the value. */
-private object RandPrefix : VisualTransformation {
+internal object RandPrefix : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         if (text.isEmpty()) return TransformedText(text, OffsetMapping.Identity)
         return TransformedText(

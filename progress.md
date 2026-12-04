@@ -51,7 +51,7 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 | 1.1 | Utility tiles (Electricity, Water, Gas) → scanner / gas tracker, with "last logged" ("Just now", "3 h ago", "Yesterday", "28 Oct"; gas "Swapped 30 Nov" / dashed "No cylinder") | 4.3 | `home/HomeScreen.kt` | ✅ | #27 |
 | 1.2 | Electricity run-out hero: days left (red < 3, amber, green ≥ 7), kWh and rate, "lasts until about" date, 20-segment gauge, Log top-up; "Needs N more readings" under 3 readings; skeleton. Prepaid only (meter counts down), from real readings (`RunOutCalculator`); a meter that counts up keeps the electricity row. Log top-up opens the top-up form (2.9). **Buy electricity** waits for a preferred vendor (7.6). | 4.4, 4.6 | `home/RunOutCard.kt`, `reports/domain/util/RunOutCalculator.kt` | ✅ | #29 |
 | 1.3 | Gas row: mini cylinder in its real colour/size filled to the projected level, colour name, % left, level bar, days left (urgency colour), order-by date | 4.8 | `home/HomeScreen.kt`, `gas/ui/MiniGasCylinder.kt` | ✅ | #27 |
-| 1.4 | Water and electricity rows (last reading, when, recent units/day) ✅ #27. Month cost row ⬜: needs a tariff (meter setup). | 4.4, 4.5 | `home/HomeScreen.kt` | 🟡 | #27 |
+| 1.4 | Water and electricity rows (last reading, when, recent units/day) ✅ #27. Month cost row ✅ #42: "December · Month-end est. R1 080", rand so far, "+4% vs Nov" only when last month was fully measured; shown once any utility has a tariff and enough data; opens Reports. | 4.4, 4.5 | `home/HomeScreen.kt`, `tariff/MonthCost.kt` | ✅ | #27, #42 |
 | 1.5 | Recent activity **card** (last 3 readings, "You logged 3 732.8 kWh", when) ✅ #27. Other members, cylinder/top-up events and the full feed wait for households (5.x). | 4.2 | `home/HomeScreen.kt` | 🟡 | #27 |
 | 1.6 | Household switcher in the app bar (sheet) | 4.2 | new | ⛔ backend | |
 | 1.7 | Offline / syncing banner | 4.3, §6 | new | ⛔ backend | |
@@ -85,13 +85,13 @@ Prototype keys open a screen directly, for example `design/prototype.html#gas`.
 
 | # | Feature | Spec | Compose target | Status | PR |
 | --- | --- | --- | --- | --- | --- |
-| 4.1 | **Reuse the Home utility tiles** as the utility picker (month-end value, selected border). `HkUtilityTile(selected=…, supportingIsValue=true)` is ready (#18); needs a month-end value per utility from `ReportsViewModel`. | 4.5 | replaces `UtilityToggleRow.kt` | ⬜ | |
-| 4.2 | Month chips + Custom chip | 4.5 | `MonthSelectorRow.kt` (month chips are `HkChip` since #16; the Custom chip is still missing) | 🟡 | |
-| 4.3 | Stat grid: next 7 days **with confidence**, month-end use, month-end cost, based on N readings | 4.4 | `ReportsProjectionCards.kt` | 🟡 | |
-| 4.4 | Daily usage as a **bar chart** (not line) with anomaly explanation | 4.4 | replaces `ReportsLineGraph.kt` | ⬜ | |
-| 4.5 | Tariff and cost in rand | 4.4 | `ReportsViewModel.kt` | ⬜ | |
-| 4.6 | Custom period sheet (presets + pick dates → usage, cost, confidence) | 4.4 | new sheet | ⬜ | |
-| 4.7 | Export sheet: PDF or CSV, share or copy link | 4.5 | `export/UtilityExportManager.kt` (CSV exists) | 🟡 | |
+| 4.1 | **Home utility tiles** as the utility picker: month-end (current month) or month use per utility, "—" without enough data, selected amber border, Tab role; skeleton tiles while loading | 4.5 | `ReportsScreen.kt` (`UtilityTiles`), `buildReportsState` | ✅ | #37 |
+| 4.2 | Month chips ("Dec 2026", past 6 months) + Custom chip (opens the period sheet) | 4.5 | `ReportsScreen.kt` (`MonthChips`) | ✅ | #37 |
+| 4.3 | Stat grid: next 7 days **with confidence**, month-end use, month-end cost, based on N readings. Gas: from cylinder swaps ("Based on N swaps", "At 0.30 kg/day"). | 4.4 | `ReportStatGrid.kt`, `GasReportCalculator.kt` | ✅ | #26, #37 |
+| 4.4 | Daily usage as a **bar chart** with an explanation under it (unusual days / "Estimated from cylinder swaps" for gas, bars spread evenly between swaps) | 4.4 | `DailyUsageChart.kt` (`HkBarChartCard` footnote) | ✅ | #25, #37 |
+| 4.5 | Tariffs sheet (Electricity / Water / Gas, flat rates): electricity from the last top-up's R ÷ kWh unless typed, water R/kL, gas refill price per 4/9/14/48 kg. Opened from Month-end cost ("Set a tariff") and Settings › Tariffs ("N of 3 set · costs in rand"); saved on the phone. Month-end cost "R1 080 · R642 so far" (past months "Month cost · At R2.89 / kWh"), Based on shows the rate. Block tariffs and household-shared tariffs come later. | `tariffSheet` | `tariff/` (`TariffStore`, `TariffMath`, `TariffSheet`), `ReportStatGrid.kt` | ✅ | #42 |
+| 4.6 | Custom period sheet: Next 7 / Next 14 / Until month-end + Pick dates → expected use, confidence and what it's based on; expected cost "at R2.89 / kWh" once a tariff is set (#42). No weather adjustment yet. | 4.4 | `ReportsSheets.kt` (`CustomPeriodSheet`), `PeriodEstimator.kt` | ✅ | #37, #42 |
+| 4.7 | Export sheet: PDF report (period, totals, daily chart, reading list) or CSV readings, via the share sheet ✅ #37. Copy link ⛔ backend (S3 links); household name and "logged by" wait for households; gas export waits for cylinder history in the file. | 4.5 | `ReportsSheets.kt` (`ExportSheet`), `export/ReportExporter.kt` | 🟡 | #37 |
 | 4.8 | AI suggestion card with Helpful / Not relevant / Already doing this | 4.7 | new | ⛔ backend | |
 | 4.9 | Weather context on anomalies | 4.4 | `WeatherCorrelationEngine.kt` | 🟡 | |
 | 4.10 | Anomaly detection | 4.4 | `AnomalyDetector.kt` | ✅ | |
@@ -113,30 +113,31 @@ Rework of the existing `GasCylinderTrackerScreen`. Keep its behaviour and change
 
 | # | Feature | Spec | Compose target | Status | PR |
 | --- | --- | --- | --- | --- | --- |
-| 6.1 | Carousel: page 1 = dashed new cylinder; opens on the **active** cylinder; arrows + dots | 4.8 | `GasCylinderTrackerScreen.kt` (`CylinderHeroVisualCard`) | 🟡 | |
-| 6.2 | Cylinder drawing in its own colour, **height by size** (4/9/14/48 → 190/225/265/305) | 4.8 | `PropaneGasCylinderComposable.kt` | ✅ (restyle decal) | |
-| 6.3 | **Projected gas level** on the drawing (faded empty part + dashed line) | 4.8 | `PropaneGasCylinderComposable.kt` add `level` | ⬜ | |
-| 6.4 | Side panel: days left (urgency colour), % and kg left, empty date | 4.8 | `GasCylinderTrackerScreen.kt` | ⬜ | |
-| 6.5 | 14-day "gas left" projection bars (today in cylinder colour) | 4.8 | new | ⬜ | |
+| 6.1 | Carousel: page 1 = dashed new cylinder; opens on the **active** cylinder (active first, then newest); status badge, arrows + "2/3", dots | 4.8 | `GasCylinderTrackerScreen.kt` (`CylinderHeroVisualCard`) | ✅ | #34 |
+| 6.2 | Cylinder drawing in its own colour, **height by size** (4/9/14/48 → 190/225/265/305); new-cylinder decal and dashed outline in amber with the size | 4.8 | `PropaneGasCylinderComposable.kt` | ✅ | #34 |
+| 6.3 | **Projected gas level** on the drawing (faded empty part + dashed line) | 4.8 | `PropaneGasCylinderComposable.kt` `level` | ✅ | #34 |
+| 6.4 | Side panel: days left (urgency colour), % and kg left, empty date, past cylinders; new = "Starts full" + runs-out date; used up = "Lasted" + kg/day | 4.8 | `GasCylinderTrackerScreen.kt`, `GasHeroPanels` | ✅ | #34 |
+| 6.5 | 14-day "gas left" projection bars (today in cylinder colour) | 4.8 | `GasLeftChart` on `HkBarChart` | ✅ | #34 |
 | 6.6 | Projection from **past cylinders' kg/day** (average of size ÷ days lasted; a finished cylinder lasts until the next one's start; default from `CylinderSizeInfoList`) | 4.8 | `gas/model/GasProjection.kt` | ✅ (used on Home; tracker panel is 6.4) | #27 |
 | 6.7 | Details card: Status segmented (Active / Used up) | 4.8 | `DynamicColorPaletteSection` | ✅ | #16 |
-| 6.8 | Size options with mini cylinders at real proportions in the chosen colour | 4.8 | `DynamicColorPaletteSection` | 🟡 restyle | |
-| 6.9 | Colour swatch row (9 colours, Text-coloured selection ring) + tap cylinder to cycle | 4.8 | `DynamicColorPaletteSection` | 🟡 restyle | |
-| 6.10 | Collapsible service dates & details (bought, start, supplier, notes, in service / stored) | 4.8 | existing card | 🟡 restyle | |
-| 6.11 | Save / Update with loading + UNDO snackbar | 4.8 | existing | 🟡 restyle | |
-| 6.12 | History rows: **mini cylinder in its real colour and size** (not a generic icon), kg/day, active level, delete with UNDO | 4.8 | `CylinderHistoryItemCard` | 🟡 | |
-| 6.13 | Swap cylinder → new page; saving makes the old one finished | 4.8 | `GasCylinderViewModel.kt` | 🟡 | |
+| 6.8 | Size options with mini cylinders at real proportions in the chosen colour (grey when not selected), prototype copy ("BBQ & patio") | 4.8 | `GasTrackerDetails.kt` (`SizeOption`) | ✅ | #36 |
+| 6.9 | Colour swatch row (9 colours, white check + Text-coloured ring, colour name, 44 dp targets with TalkBack names) + tap cylinder to cycle | 4.8 | `GasTrackerDetails.kt` (`ColorSwatch`) | ✅ | #36 |
+| 6.10 | Collapsible service dates & details (bought, started using, finished for used-up, in service / stored first, supplier, notes) | 4.8 | `GasTrackerDetails.kt` (`ServiceDatesSection`) | ✅ | #36 |
+| 6.11 | Save / Update (large primary, names the size) + UNDO snackbar. No loading state: the save is local and instant. | 4.8 | `GasCylinderTrackerScreen.kt` | ✅ | #36 |
+| 6.12 | History rows: **mini cylinder in its real colour and size** (active filled to its level), colour · supplier, dates · days, Active % / Finished, kg/day (est. for active), delete with UNDO; focused row tinted | 4.8 | `GasTrackerHistory.kt` | ✅ | #36 |
+| 6.13 | Swap cylinder (under the hero for the active one) → new page; saving makes the old one finished on the new start | 4.8 | `GasCylinderTrackerScreen.kt`, `GasCylinderViewModel.kt` | ✅ | #36 |
 | 6.14 | Order gas: size chips 4/9/14/48, supplier list (sponsored label), prices | 4.8 | new `OrderGasScreen` | ⛔ supplier data | |
+| 6.16 | **Finished date** on used-up cylinders (Service dates; between start and today; Used up dates it today, Active clears it; a swap ends the old one on the new start). kg/day and "Lasted" use it, falling back to the next cylinder's start. Prototype updated first. | 4.8 | `GasCylinder.finishedDate`, `GasProjection.endOf` | ✅ | #35 |
 | 6.15 | Supplier sheet → send on WhatsApp → "Order sent" card → Mark delivered = new active cylinder | 4.8 | new | ⛔ supplier data | |
 
 ## 7. Notifications & Settings (`#notifications`, `#notifsettings`, `#settings`)
 
 | # | Feature | Spec | Compose target | Status | PR |
 | --- | --- | --- | --- | --- | --- |
-| 7.1 | Notification centre (each item opens the right screen) | 4.6 | new | ⬜ | |
-| 7.2 | Notification settings: switches + quiet hours | 4.6 | new | ⬜ | |
-| 7.3 | Anomaly notifications (local worker) | 4.6 | `worker/UtilityAnomalyWorker.kt` | ✅ (moves server-side later) | |
-| 7.4 | Settings: profile, app, scanner model radios with download progress, privacy, delete account dialog. Download bar restyled (#19). ⚠️ On the emulator the download stays at "Downloading… 0%"; check `OcrModelManager` progress reporting. | 4.9 | `settings/ui/SettingsScreen.kt` | 🟡 | #19 |
+| 7.1 | Notification centre: Today / This week / Earlier, each alert opens its screen (usage, gas tracker, Reports); Home bell with an unread dot; tapping a system notification opens the same screen | 4.6 | `notifications/ui/NotificationsScreens.kt`, `AlertsEngine` | ✅ | #38 |
+| 7.2 | Notification settings: five switches (apply at once), quiet hours with a two-step time picker, "Allow" banner when Android permission is off; Settings row "4 of 5 on · quiet 22:00–06:30". Thresholds are fixed (3 / 5 / 4 days) for now. | 4.6 | `NotificationSettingsScreen`, `AlertStore` | ✅ | #38 |
+| 7.3 | Reminder and alert worker (local, every 12 h + after a save): buy electricity, gas low, log nudge, unusual usage, monthly summary; respects switches and quiet hours, never repeats an alert | 4.6 | `worker/UtilityAnomalyWorker.kt` → `AlertsService` | ✅ #38 (moves server-side later) | |
+| 7.4 | Settings: App (Notifications), Scanner model radios (ML Kit / 7-segment / Slashed-zero; tap to download then use, progress caption + bar, remove a download), Privacy › Download my data (CSV share). Download stuck at "0%" fixed: the manager mutated the map it had put in the StateFlow, so no update after the first was emitted. Profile card, Units, Theme, Ad preferences and Delete account are not shown until accounts (5.x), a dark theme and ads exist. | 4.9 | `settings/ui/SettingsScreen.kt`, `ocr/OcrModelManager.kt` | ✅ | #19, #39 |
 | 7.5 | OCR model download + selection | 4.9 | `ocr/OcrModelManager.kt` | ✅ (PR #4) | |
 | 7.6 | Preferred prepaid vendor (bank app, retailer or site) for the critical hero's **Buy electricity** button and the buy reminder | spec › Buy electricity shortcut | new setting | ⬜ | |
 
@@ -151,11 +152,11 @@ Each screen above is only done when these states are built too.
 | 8.3 | Usage · needs 2 more readings (hero + "No daily usage yet"; "No readings in December yet" when the last reading is from an earlier month) | `#eUsage` | ✅ #30 |
 | 8.4 | Household · only you | `#eHouse` | ⬜ |
 | 8.5 | History · no readings ("No readings yet" + Scan button, per utility) | `#eHist` | ✅ #31 |
-| 8.6 | Notifications · all caught up | `#eNotif` | ⬜ |
-| 8.7 | Gas · no cylinder (banner + new cylinder page) | `#eGas` | ⬜ |
+| 8.6 | Notifications · all caught up | `#eNotif` | ✅ #38 |
+| 8.7 | Gas · no cylinder (info banner + new cylinder page + "No cylinders logged yet") | `#eGas` | ✅ #36 |
 | 8.8 | Order · no suppliers near you | `#eOrder` | ⬜ |
 | 8.9 | Scanner · can't find a reading | `#eScan` | ⬜ |
-| 8.10 | Loading skeletons (Home, Reports, Household). Building blocks ready in 0.9 (#19); wire up per screen. | Data → Loading | ⬜ |
+| 8.10 | Loading skeletons. Home: tiles, run-out hero, list rows (already matched, #29). Reports: tiles, three month-chip blocks, stat grid, chart; Custom period / Export buttons hidden until loaded. Household has nothing to load until 5.x (placeholder screen); add its skeleton (summary card + 4 member rows) with 5.4. | Data → Loading | ✅ #40 |
 | 8.11 | Offline save → "waiting to sync" → synced | Network → Offline | ⛔ backend |
 | 8.12 | Remove sample-data seeding: `ReportsViewModel` inserted fake readings into an empty database, so a new user lost the first-run state (8.1) once Reports opened, and saw made-up history. Removed; Reports shows skeletons until Room answers. | — | ✅ #28 |
 | 8.13 | Installs that already opened Reports still hold the seeded readings (ids 1000–1041; Aug–Oct 2026, descriptions "Water [L]" / "Electricity [kWh]" / "Propane Gas [kg]"). Removing them deletes data, so it needs a decision: a one-off cleanup, or leave it to reinstall / Clear all (2.10). | — | ⛔ decision |
@@ -179,6 +180,14 @@ Each screen above is only done when these states are built too.
 
 | Date | Change | PR |
 | --- | --- | --- |
+| 2026-12-04 | 4.5 done: Tariffs sheet (prototype updated first), costs in rand on Reports and the Custom period sheet, Settings › Tariffs row. 1.4 month cost row done. | #42 |
+| 2026-12-03 | 8.10 done: Reports loading now matches the prototype (chip skeletons, no actions); Home already did; Household's skeleton waits for 5.4. | #40 |
+| 2026-12-03 | 7.4 done: Settings restyled to #settings; model download progress fixed and models selected once downloaded; Download my data exports CSV. | #39 |
+| 2026-12-03 | 7.1–7.3 and 8.6 done: local alerts engine and log, notification centre, settings with quiet hours, Home bell, Settings row; the worker now sends all five alert types. | #38 |
+| 2026-12-03 | 4.1–4.4 and 4.6 done, 4.7 partly: Reports rebuilt from `#reports` with the Home tiles, month + Custom chips, gas from cylinder swaps, the custom period sheet and PDF/CSV export. Old readings list, `UtilityToggleRow`, `MonthSelectorRow` and `TrendsProjectionEngine` removed. | #37 |
+| 2026-12-03 | 6.8–6.13 and 8.7 done: gas tracker details card, history rows, Swap cylinder and the no-cylinder state; screen split into hero / details / history files. | #36 |
+| 2026-12-03 | 6.16 done (user request): finished date for used-up cylinders, added to the prototype first; kg/day uses it. | #35 |
+| 2026-12-02 | 6.1–6.5 done: gas tracker hero with the projected level on the cylinder, side panel and 14-day bars. Fixed a first save archiving the unsaved default cylinder. | #34 |
 | 2026-12-02 | 2.9 done: log a top-up; new `top_ups` table with the first real Room migration (v1→v2, readings kept); run-out adds top-ups since the last reading. | #32 |
 | 2026-11-26 | Created from the approved prototype (Amber Daylight). Baseline status taken from `develop` after PR #10. | #11 |
 | 2026-12-02 | 2.10 and 8.5 done: reading history rebuilt and reachable from Usage; old ledger screen removed. | #31 |

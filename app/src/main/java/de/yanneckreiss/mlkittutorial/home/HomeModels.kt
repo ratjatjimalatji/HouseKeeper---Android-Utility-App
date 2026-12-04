@@ -1,5 +1,6 @@
 package de.yanneckreiss.mlkittutorial.home
 
+import de.yanneckreiss.mlkittutorial.tariff.MonthCost
 import de.yanneckreiss.mlkittutorial.entry.data.local.Entry
 import de.yanneckreiss.mlkittutorial.entry.data.local.UtilityType
 import de.yanneckreiss.mlkittutorial.gas.model.GasCylinder
@@ -44,6 +45,8 @@ data class HomeUiState(
     val gas: GasSummary? = null,
     val recent: List<ActivityItem> = emptyList(),
     val today: LocalDate? = null,
+    /** Month cost row (1.4); null until a tariff and enough readings allow one. */
+    val monthCost: MonthCost? = null,
 ) {
     /** Nothing logged at all: show the first-run invitation (prototype `#eHome`). */
     val isFirstRun: Boolean get() = !loading && electricity == null && water == null && gas == null

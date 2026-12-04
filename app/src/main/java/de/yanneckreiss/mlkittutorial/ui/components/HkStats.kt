@@ -17,13 +17,17 @@ import androidx.compose.material.icons.filled.North
 import androidx.compose.material.icons.filled.South
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -52,6 +56,9 @@ sealed interface HkStatFooter {
     /** Muted note: "R642 so far", "Needs 3 readings", "Set a tariff". */
     data class Note(val text: String) : HkStatFooter
 
+    /** Link-coloured action: "Set a tariff" (prototype `.link`). Pair it with [HkStat.onClick]. */
+    data class Link(val text: String) : HkStatFooter
+
     /** Confidence badge; null [confidence] shows the neutral "Not enough data" badge. */
     data class Confidence(val confidence: HkConfidence?, val readings: Int? = null) : HkStatFooter
 }
@@ -63,6 +70,8 @@ data class HkStat(
     val value: String?,
     val unit: String? = null,
     val footer: HkStatFooter? = null,
+    /** Makes the whole cell a button (e.g. Month-end cost opens the tariffs sheet). */
+    val onClick: (() -> Unit)? = null,
 )
 
 internal fun hkDeltaColor(colors: HkColors, direction: HkDeltaDirection, upIsGood: Boolean): Color = when (direction) {
@@ -118,11 +127,19 @@ private fun HkStatCell(stat: HkStat, modifier: Modifier) {
         when (val f = stat.footer) {
             is HkStatFooter.Delta -> append(". ").append(f.text.replace("vs", "compared with"))
             is HkStatFooter.Note -> append(". ").append(f.text)
+            is HkStatFooter.Link -> append(". ").append(f.text)
             is HkStatFooter.Confidence -> append(". ").append(f.confidence?.let { "${it.name} confidence" } ?: "Not enough data")
             null -> Unit
         }
     }
-    Column(modifier.clearAndSetSemantics { contentDescription = spoken }) {
+    val tappable = stat.onClick?.let { Modifier.clickable(role = Role.Button, onClick = it) } ?: Modifier
+    Column(modifier.then(tappable).clearAndSetSemantics {
+        contentDescription = spoken
+        if (stat.onClick != null) {
+            role = Role.Button
+            onClick { stat.onClick.invoke(); true }
+        }
+    }) {
         Text(stat.label.uppercase(), style = HkTheme.type.label, color = tokens.text2, maxLines = 1)
         Text(
             buildAnnotatedString {
@@ -142,6 +159,13 @@ private fun HkStatCell(stat: HkStat, modifier: Modifier) {
                 f.text,
                 style = HkTheme.type.label.copy(letterSpacing = 0.sp),
                 color = tokens.text2,
+                modifier = Modifier.padding(top = 3.dp),
+                maxLines = 1,
+            )
+            is HkStatFooter.Link -> Text(
+                f.text,
+                style = HkTheme.type.bodySmall,
+                color = tokens.primaryText,
                 modifier = Modifier.padding(top = 3.dp),
                 maxLines = 1,
             )

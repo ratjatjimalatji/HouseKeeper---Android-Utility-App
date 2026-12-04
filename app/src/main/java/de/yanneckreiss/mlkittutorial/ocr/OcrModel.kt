@@ -14,8 +14,8 @@ data class OcrModel(
 object OcrModelRegistry {
     val DEFAULT_MODEL = OcrModel(
         id = "DEFAULT_MLKIT",
-        name = "Google ML Kit (Default)",
-        description = "Standard Google ML Kit text recognition for multi-purpose scanning.",
+        name = "ML Kit",
+        description = "Default, works offline",
         downloadUrl = "",
         sizeLabel = "Built-in",
         filename = "",
@@ -25,10 +25,10 @@ object OcrModelRegistry {
 
     val SLASHED_ZERO_MODEL = OcrModel(
         id = "SLASHED_ZERO_OCR",
-        name = "Slashed-Zero Digit OCR (1.8 MB)",
-        description = "Optimized for digital utility meters where '0' has a diagonal slash (Ø) through it.",
+        name = "Slashed-zero model",
+        description = "For meters with Ø digits",
         downloadUrl = "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/eng.traineddata",
-        sizeLabel = "1.8 MB",
+        sizeLabel = "4.1 MB",
         filename = "slashed_zero_digits.traineddata",
         isDefault = false,
         supportsSlashedZero = true
@@ -36,19 +36,20 @@ object OcrModelRegistry {
 
     val DIGITAL_SEGMENT_MODEL = OcrModel(
         id = "DIGITAL_SEGMENT_OCR",
-        name = "7-Segment LCD Meter OCR (2.1 MB)",
-        description = "Custom lightweight OCR model for seven-segment digital LCD meter displays.",
+        name = "7-segment model",
+        description = "For LCD meters",
         downloadUrl = "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/equ.traineddata",
-        sizeLabel = "2.1 MB",
+        sizeLabel = "2.3 MB",
         filename = "digital_lcd_meter.traineddata",
         isDefault = false,
         supportsSlashedZero = true
     )
 
+    /** Prototype order (#settings › Scanner model). Sizes are the real downloads. */
     val availableModels = listOf(
         DEFAULT_MODEL,
-        SLASHED_ZERO_MODEL,
-        DIGITAL_SEGMENT_MODEL
+        DIGITAL_SEGMENT_MODEL,
+        SLASHED_ZERO_MODEL
     )
 }
 
