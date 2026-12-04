@@ -37,6 +37,8 @@ import de.yanneckreiss.mlkittutorial.ui.components.HkSegmentedControl
 import de.yanneckreiss.mlkittutorial.ui.components.HkStat
 import de.yanneckreiss.mlkittutorial.ui.components.HkStatFooter
 import de.yanneckreiss.mlkittutorial.ui.components.HkStatGrid
+import de.yanneckreiss.mlkittutorial.tariff.UnitRate
+import de.yanneckreiss.mlkittutorial.tariff.formatRand
 import de.yanneckreiss.mlkittutorial.ui.components.shortName
 import de.yanneckreiss.mlkittutorial.ui.theme.HkTheme
 import kotlinx.datetime.LocalDate
@@ -46,8 +48,8 @@ import java.util.Locale
 
 /**
  * Custom period sheet (prototype `#period`): presets or picked dates → expected use, confidence
- * and what it's based on. Cost waits for a tariff, and there's no weather adjustment yet, so the
- * copy says what the estimate really is.
+ * and what it's based on, plus the cost when a tariff is set. There's no weather adjustment yet,
+ * so the copy says what the estimate really is.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -56,6 +58,7 @@ fun CustomPeriodSheet(
     selection: PeriodSelection,
     estimate: PeriodEstimate?,
     today: LocalDate,
+    rate: UnitRate?,
     onSelect: (PeriodSelection) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -65,7 +68,7 @@ fun CustomPeriodSheet(
     HkBottomSheet(
         onDismissRequest = onDismiss,
         title = "Custom period",
-        subtitle = "Expected ${utility.shortName().lowercase()} use for any dates",
+        subtitle = "Expected ${utility.shortName().lowercase()} use${if (rate != null) " and cost" else ""} for any dates",
     ) {
         FlowRow(
             Modifier
@@ -85,7 +88,7 @@ fun CustomPeriodSheet(
             )
         }
 
-        HkStatGrid(periodStatCells(utility, estimate))
+        HkStatGrid(periodStatCells(utility, estimate, rate))
         Text(
             periodBasis(utility, estimate),
             style = HkTheme.type.caption,
@@ -130,7 +133,7 @@ internal fun periodRangeLabel(start: LocalDate, end: LocalDate): String {
     return if (start.year == end.year) "${d(start)} – ${d(end)}" else "${d(start)} ${start.year} – ${d(end)} ${end.year}"
 }
 
-internal fun periodStatCells(utility: UtilityType, estimate: PeriodEstimate?): List<HkStat> {
+internal fun periodStatCells(utility: UtilityType, estimate: PeriodEstimate?, rate: UnitRate? = null): List<HkStat> {
     val unit = utility.defaultUnit
     val range = estimate?.let { periodRangeLabel(it.start, it.end) } ?: "Period"
     val use = HkStat(
@@ -139,7 +142,11 @@ internal fun periodStatCells(utility: UtilityType, estimate: PeriodEstimate?): L
         unit = unit,
         footer = HkStatFooter.Confidence(estimate?.rate?.confidence?.toHkConfidence()),
     )
-    val cost = HkStat("Expected cost", null, footer = HkStatFooter.Note("Set a tariff"))
+    val cost = HkStat(
+        label = "Expected cost",
+        value = rate?.let { r -> estimate?.use?.let { formatRand(it * r.perUnit) } },
+        footer = HkStatFooter.Note(rate?.let { "at ${it.label}" } ?: "Set a tariff"),
+    )
     return listOf(use, cost)
 }
 

@@ -21,6 +21,11 @@ import de.yanneckreiss.mlkittutorial.reports.domain.util.PeriodSelection
 import de.yanneckreiss.mlkittutorial.reports.domain.util.ReportConfidence
 import de.yanneckreiss.mlkittutorial.reports.domain.util.ReportStatsCalculator
 import de.yanneckreiss.mlkittutorial.reports.domain.util.RunOutCalculator
+import de.yanneckreiss.mlkittutorial.tariff.TariffMath
+import de.yanneckreiss.mlkittutorial.tariff.TariffStore
+import de.yanneckreiss.mlkittutorial.tariff.Tariffs
+import de.yanneckreiss.mlkittutorial.topup.data.TopUp
+import de.yanneckreiss.mlkittutorial.topup.data.TopUpRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -40,6 +45,8 @@ import javax.inject.Inject
 class ReportsViewModel @Inject constructor(
     private val entryRepository: IEntryRepository,
     private val gasRepository: GasCylinderRepository,
+    tariffStore: TariffStore,
+    topUpRepository: TopUpRepository,
 ) : ViewModel() {
 
     private val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
@@ -59,14 +66,16 @@ class ReportsViewModel @Inject constructor(
     /** null until Room's first emission, so the screen shows skeletons instead of "no readings". */
     private val _rawEntries = MutableStateFlow<List<Entry>?>(null)
 
+    private val selection = combine(_selectedUtility, _selectedMonth, _period) { u, m, p -> Triple(u, m, p) }
+    private val prices = combine(tariffStore.tariffs, topUpRepository.topUps) { t, tu -> t to tu }
+
     val uiState: StateFlow<ReportsUiState> = combine(
-        _selectedUtility,
-        _selectedMonth,
+        selection,
         _rawEntries,
         gasRepository.cylinderHistory,
-        _period,
-    ) { utility, month, loaded, cylinders, period ->
-        buildReportsState(utility, month, loaded, cylinders, period, availableMonths, today)
+        prices,
+    ) { (utility, month, period), loaded, cylinders, (tariffs, topUps) ->
+        buildReportsState(utility, month, loaded, cylinders, period, availableMonths, today, tariffs, topUps)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -133,6 +142,8 @@ internal fun buildReportsState(
     period: PeriodSelection,
     availableMonths: List<MonthOption>,
     today: LocalDate,
+    tariffs: Tariffs = Tariffs(),
+    topUps: List<TopUp> = emptyList(),
 ): ReportsUiState {
     val entries = loaded.orEmpty()
     fun readingsFor(u: UtilityType) = entries.filter { it.detectedUtilityType == u }
@@ -179,5 +190,6 @@ internal fun buildReportsState(
         periodEstimate = PeriodEstimator.estimate(period, today, rate),
         today = today,
         exportRows = ReportExporter.rowsFor(entries, utility, month.year, month.month),
+        rate = TariffMath.rateFor(utility, tariffs, topUps, cylinders.firstOrNull { it.isActive }?.sizeKg),
     )
 }

@@ -4,6 +4,9 @@ import de.yanneckreiss.mlkittutorial.entry.data.local.Entry
 import de.yanneckreiss.mlkittutorial.entry.domain.repository.IEntryRepository
 import de.yanneckreiss.mlkittutorial.gas.data.GasCylinderRepository
 import de.yanneckreiss.mlkittutorial.reports.viewmodel.ReportsViewModel
+import de.yanneckreiss.mlkittutorial.tariff.TariffStore
+import de.yanneckreiss.mlkittutorial.tariff.Tariffs
+import de.yanneckreiss.mlkittutorial.topup.data.TopUpRepository
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -30,6 +33,12 @@ class ReportsViewModelTest {
     private val gasRepo = mockk<GasCylinderRepository>(relaxed = true).also {
         every { it.cylinderHistory } returns MutableStateFlow(emptyList())
     }
+    private val tariffStore = mockk<TariffStore>().also {
+        every { it.tariffs } returns MutableStateFlow(Tariffs())
+    }
+    private val topUpRepo = mockk<TopUpRepository>().also {
+        every { it.topUps } returns MutableStateFlow(emptyList())
+    }
 
     @Before
     fun setUp() {
@@ -43,7 +52,7 @@ class ReportsViewModelTest {
 
     private fun viewModel(initial: List<Entry>): ReportsViewModel {
         every { repo.getAllEntries() } returns MutableStateFlow(initial)
-        return ReportsViewModel(repo, gasRepo)
+        return ReportsViewModel(repo, gasRepo, tariffStore, topUpRepo)
     }
 
     @Test
@@ -71,7 +80,7 @@ class ReportsViewModelTest {
     @Test
     fun `loading until the first emission`() {
         every { repo.getAllEntries() } returns kotlinx.coroutines.flow.emptyFlow()
-        val vm = ReportsViewModel(repo, gasRepo)
+        val vm = ReportsViewModel(repo, gasRepo, tariffStore, topUpRepo)
         assertTrue(vm.uiState.value.isLoading)
     }
 }

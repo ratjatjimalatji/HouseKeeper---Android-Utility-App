@@ -9,6 +9,7 @@ import de.yanneckreiss.mlkittutorial.reports.domain.util.PeriodEstimate
 import de.yanneckreiss.mlkittutorial.reports.domain.util.PeriodPreset
 import de.yanneckreiss.mlkittutorial.reports.domain.util.PeriodSelection
 import de.yanneckreiss.mlkittutorial.reports.domain.util.ReportStats
+import de.yanneckreiss.mlkittutorial.tariff.UnitRate
 import kotlinx.datetime.LocalDate
 
 data class MonthOption(
@@ -37,6 +38,8 @@ data class ReportsUiState(
     val today: LocalDate = LocalDate(2026, 1, 1),
     /** Readings of the selected utility in the selected month, for the export sheet. */
     val exportRows: List<ExportRow> = emptyList(),
+    /** Tariff for the selected utility, or null ("Set a tariff"). */
+    val rate: UnitRate? = null,
 ) {
     /** What the export sheet shares: the selected utility and month. */
     val export: ReportExport

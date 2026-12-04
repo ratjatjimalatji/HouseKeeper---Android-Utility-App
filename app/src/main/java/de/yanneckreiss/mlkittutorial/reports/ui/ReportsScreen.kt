@@ -1,5 +1,14 @@
 package de.yanneckreiss.mlkittutorial.reports.ui
 
+import de.yanneckreiss.mlkittutorial.ui.components.showHkSnackbar
+import de.yanneckreiss.mlkittutorial.ui.components.HkSnackbarTone
+import de.yanneckreiss.mlkittutorial.ui.components.HkSnackbarHost
+import de.yanneckreiss.mlkittutorial.tariff.TariffSheet
+import kotlinx.coroutines.launch
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -85,9 +94,12 @@ fun ReportsScreen(
     val context = LocalContext.current
     var sheet by rememberSaveable { mutableStateOf<ReportsSheet?>(null) }
     val isGas = state.selectedUtility == UtilityType.PROPANE
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     Scaffold(
         containerColor = HkTheme.colors.bg,
+        snackbarHost = { HkSnackbarHost(snackbar) },
         topBar = {
             HkAppBar(title = "Reports", onBack = onNavigateBack) {
                 HkIconButton(Icons.Default.DateRange, "Custom period", { sheet = ReportsSheet.Period })
@@ -118,8 +130,12 @@ fun ReportsScreen(
                 )
             }
             item {
-                if (isGas) GasReportStatGrid(state.gas, state.selectedMonth, loading = state.isLoading)
-                else ReportStatGrid(state.stats, state.selectedUtility, state.selectedMonth, loading = state.isLoading)
+                val openTariffs = { sheet = ReportsSheet.Tariffs }
+                if (isGas) GasReportStatGrid(state.gas, state.selectedMonth, loading = state.isLoading, rate = state.rate, onTariff = openTariffs)
+                else ReportStatGrid(
+                    state.stats, state.selectedUtility, state.selectedMonth,
+                    loading = state.isLoading, rate = state.rate, daily = state.dailyUsage, onTariff = openTariffs,
+                )
             }
             item {
                 if (!state.isLoading && !hasEnoughData(state)) {
@@ -164,6 +180,7 @@ fun ReportsScreen(
             selection = state.period,
             estimate = state.periodEstimate,
             today = state.today,
+            rate = state.rate,
             onSelect = viewModel::setPeriod,
             onDismiss = { sheet = null },
         )
@@ -177,11 +194,19 @@ fun ReportsScreen(
             },
             onDismiss = { sheet = null },
         )
+        ReportsSheet.Tariffs -> TariffSheet(
+            initialUtility = state.selectedUtility,
+            onDismiss = { sheet = null },
+            onSaved = {
+                sheet = null
+                scope.launch { snackbar.showHkSnackbar("Tariff saved. Costs updated.", icon = Icons.Default.CheckCircle, tone = HkSnackbarTone.Success) }
+            },
+        )
         null -> Unit
     }
 }
 
-private enum class ReportsSheet { Period, Export }
+private enum class ReportsSheet { Period, Export, Tariffs }
 
 /** Same tiles as Home (progress 4.1): the value is each utility's month-end (or month) use. */
 @Composable

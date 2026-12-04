@@ -1,5 +1,13 @@
 package de.yanneckreiss.mlkittutorial.settings.ui
 
+import de.yanneckreiss.mlkittutorial.tariff.TariffsViewModel
+import de.yanneckreiss.mlkittutorial.tariff.TariffSheet
+import de.yanneckreiss.mlkittutorial.entry.data.local.UtilityType
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -56,7 +64,10 @@ fun SettingsScreen(
     notificationsSummary: String = "",
     onOpenNotificationSettings: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
+    tariffs: TariffsViewModel = hiltViewModel(),
 ) {
+    val tariffState by tariffs.state.collectAsStateWithLifecycle()
+    var tariffSheet by rememberSaveable { mutableStateOf(false) }
     val selectedModel by viewModel.selectedModel.collectAsStateWithLifecycle()
     val statuses by viewModel.downloadStatusMap.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -89,6 +100,14 @@ fun SettingsScreen(
                         leading = { HkIconBadge(Icons.Outlined.Notifications, HkIconTone.Neutral) },
                         trailing = { Chevron() },
                         onClick = onOpenNotificationSettings,
+                        showDivider = true,
+                    )
+                    HkListRow(
+                        title = "Tariffs",
+                        supportingText = tariffSummary(tariffState.setCount),
+                        leading = { HkIconBadge(Icons.Outlined.Payments, HkIconTone.Neutral) },
+                        trailing = { Chevron() },
+                        onClick = { tariffSheet = true },
                     )
                 }
             }
@@ -128,7 +147,21 @@ fun SettingsScreen(
             }
         }
     }
+    if (tariffSheet) {
+        TariffSheet(
+            initialUtility = UtilityType.ELECTRICITY,
+            onDismiss = { tariffSheet = false },
+            onSaved = {
+                tariffSheet = false
+                scope.launch { snackbar.showHkSnackbar("Tariff saved. Costs updated.", icon = Icons.Default.CheckCircle, tone = HkSnackbarTone.Success) }
+            },
+        )
+    }
 }
+
+/** Settings › Tariffs caption (prototype "3 of 3 set · costs in rand"). */
+internal fun tariffSummary(set: Int): String =
+    if (set == 0) "Set prices to see costs in rand" else "$set of 3 set · costs in rand"
 
 /** Caption under a model: what it's for, then its download state (design › Radios). */
 internal fun modelCaption(model: OcrModel, status: ModelDownloadStatus): String = when {
