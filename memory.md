@@ -113,7 +113,7 @@ The design pages open straight from disk in a browser. There is no build step.
   - Cells are `HkStat(label, value, unit, footer)`; `value = null` shows a faint "—". Footers: `Delta` (up = danger, down = success for usage), `Note`, or `Confidence` (null = "Not enough data").
   - Reports figures come only from real readings: no estimate under 3 readings in the month; confidence 3–5 low, 6–9 medium, 10+ high. Month use = measured days + average for the rest ("est."). Change vs last month only when both months have enough data.
   - Current month shows "Next 7 days"/"Month-end use"; past months show "Per day"/"Month use".
-  - Cost stays "—" / "Set a tariff" until meter setup stores a tariff (spec §5). Don't add default prices.
+  - Cost stays "—" / "Set a tariff" until a tariff is set (Tariffs sheet, 4.5). Don't add default prices.
 - **Settings (#39):**
   - Rows the prototype shows but the app can't back yet (profile card, Units & currency, Theme, Ad preferences, Delete account) are left out rather than shown as dead rows. Add each with its feature (accounts 5.x, dark theme, ads).
   - Scanner models: tapping one that isn't on the phone downloads it, and it's selected only when the download completes. Downloads go to `<file>.part` and are renamed when complete, so a half file never counts as downloaded.
@@ -212,6 +212,7 @@ The design pages open straight from disk in a browser. There is no build step.
 
 | Date | Decision |
 | --- | --- |
+| 2026-12-04 | Design change (user's call): the prototype had costs but nowhere to set a tariff. Added a **Tariffs** sheet to `design/prototype.html`: opened from Reports' Month-end cost cell ("Set a tariff") and Settings › Tariffs, with an Electricity / Water / Gas switch. Electricity defaults to R ÷ kWh from the latest top-up with an amount, unless the person types their own rate; water is R per kL; gas is the price of a refill per cylinder size. Flat rates only (no block tariffs yet). Saved on the phone until household settings exist (spec §5). |
 | 2026-12-03 | Settings shows only rows that work today; profile, units, theme, ads and delete account come with their features. |
 | 2026-12-03 | Notifications built locally (7.1–7.3): a pure alerts engine with stable ids, a SharedPreferences log and settings instead of a Room table, so the server can take over without a migration to undo. Notification permission is asked for from the settings banner. /advisor isn't available in this environment; the choice is reversible and recorded here. |
 | 2026-12-03 | Reports rebuilt from `#reports` (4.1–4.4, 4.6, 4.7 partly). Gas reports estimated from cylinder swaps. Custom period has no cost or weather adjustment, and export has no Copy link, household name or gas, until tariffs, the backend and households exist. |
